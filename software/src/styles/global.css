@@ -432,3 +432,13 @@ h1 {
   .stick-knob { stroke: var(--gold); }
   .fpv-center .fpv-debug-button { min-height: 44px; }
 }
+
+.fpv-video-metrics {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--text);
+  font: 12px/1.4 monospace;
+}
+.fpv-video-metrics strong { color: var(--gold); }
