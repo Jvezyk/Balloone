@@ -77,6 +77,7 @@ void streamVideo() {
         video.send(503, "text/plain", "camera unavailable");
         return;
     }
+    constexpr uint32_t framePeriodMs = 50; // Up to 20 frames per second.
     WiFiClient viewer = video.client();
     viewer.setNoDelay(true);
     const char response[] = "HTTP/1.1 200 OK\r\n"
@@ -97,7 +98,7 @@ void streamVideo() {
             esp_camera_fb_return(fb);
             if (!sent) break;
             const uint32_t elapsed = millis() - started;
-            delay(elapsed < 84 ? 84 - elapsed : 1);
+            delay(elapsed < framePeriodMs ? framePeriodMs - elapsed : 1);
         }
     }
     viewer.stop();
@@ -132,7 +133,7 @@ bool initCamera() {
     c.frame_size = hasPsram ? FRAMESIZE_QVGA : FRAMESIZE_QQVGA;
     Serial.printf("Camera: PSRAM livre %u bytes, buffer %s\n",
                   static_cast<unsigned>(ESP.getFreePsram()), hasPsram ? "PSRAM 320x240" : "DRAM 160x120");
-    c.jpeg_quality = 16;
+    c.jpeg_quality = 18; // Smaller JPEGs leave airtime for drive commands.
     c.fb_count = hasPsram ? 2 : 1;
     c.grab_mode = hasPsram ? CAMERA_GRAB_LATEST : CAMERA_GRAB_WHEN_EMPTY;
     const esp_err_t result = esp_camera_init(&c);
