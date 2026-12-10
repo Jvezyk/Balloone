@@ -1,5 +1,6 @@
 #include "drive/controller.h"
 #include <Arduino.h>
+#include <algorithm>
 #include <WiFi.h>
 #include <WebServer.h>
 #include <Preferences.h>
@@ -181,6 +182,55 @@ void streamVideo() {
     portEXIT_CRITICAL(&lock);
 }
 
+// Measure the same blocking write used by MJPEG with the camera stream closed.
+void compareVideoWrites() {
+    constexpr size_t sizes[] = {4096, 7168};
+    constexpr int order[] = {0, 1, 1, 0};
+    constexpr int warmup = 3, samples = 12;
+    uint32_t times[2][2 * samples]{};
+    int counts[2]{};
+    const uint32_t caps = MALLOC_CAP_8BIT | (psramFound() ? MALLOC_CAP_SPIRAM : MALLOC_CAP_INTERNAL);
+    auto* data = static_cast<uint8_t*>(heap_caps_malloc(sizes[1], caps));
+    if (!data) {
+        video.send(503, "text/plain", "Memoria insuficiente. Feche o video e tente novamente.");
+        return;
+    }
+    memset(data, '.', sizes[1]);
+    WiFiClient viewer = video.client();
+    viewer.setNoDelay(true);
+    const char intro[] = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
+        "Cache-Control: no-store\r\nConnection: close\r\n\r\n"
+        "<!doctype html><html lang=pt-BR><meta name=viewport content='width=device-width,initial-scale=1'>"
+        "<title>Teste de envio</title><h1>Teste de envio</h1><p>Tempos de escrita na ESP32.</p><!--";
+    bool ok = viewer.print(intro) == sizeof(intro) - 1;
+    for (int group : order) {
+        for (int i = 0; ok && i < warmup + samples; ++i) {
+            const uint32_t started = micros();
+            ok = viewer.write(data, sizes[group]) == sizes[group];
+            const uint32_t elapsed = micros() - started;
+            if (ok && i >= warmup) times[group][counts[group]++] = elapsed;
+            // Match the target frame period, including time spent in write().
+            const uint32_t elapsedMs = elapsed / 1000;
+            delay(elapsedMs < 33 ? 33 - elapsedMs : 1);
+        }
+    }
+    heap_caps_free(data);
+    if (ok) {
+        viewer.print("--><h2>Resultado</h2>");
+        for (int group = 0; group < 2; ++group) {
+            auto* sorted = times[group];
+            const int n = counts[group];
+            std::sort(sorted, sorted + n);
+            const double medianMs = (sorted[n / 2 - 1] / 2.0 + sorted[n / 2] / 2.0) / 1000.0;
+            const double p95Ms = sorted[(95 * n + 99) / 100 - 1] / 1000.0;
+            viewer.printf("<p><b>%u KiB</b> (%d amostras): mediana %.1f ms; P95 %.1f ms.</p>",
+                          static_cast<unsigned>(sizes[group] / 1024), n, medianMs, p95Ms);
+        }
+        viewer.print("</html>");
+    }
+    viewer.stop();
+}
+
 bool getWifiPassword(char (&password)[64]) {
     Preferences prefs;
     if (!prefs.begin("balloone-wifi", false)) return false;
@@ -269,6 +319,7 @@ void setup() {
     }
     if (!WiFi.softAP("Balloone", password, apChannel, false, 1)) return;
     Serial.printf("Wi-Fi Balloone / senha %s / IP %s\n", password, WiFi.softAPIP().toString().c_str());
+    video.on("/teste-envio", HTTP_GET, compareVideoWrites);
     video.on("/stream", HTTP_GET, streamVideo);
     video.begin();
     Serial.printf("Camera %d / comandos %d / imagens %d\n", cameraReady,
