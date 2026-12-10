@@ -380,3 +380,19 @@ h1 {
   .fpv-camera { height: 42dvh; min-height: 150px; }
   .stick-preview svg { width: min(100%, 90px); }
 }
+
+
+/* Compact HUD and expanded offline preview */
+.fpv-demo { margin: 12px auto; }
+.fpv-camera { height: clamp(200px, 59dvh, 760px); }
+.fpv-hud-actions { display: flex; align-items: center; gap: 12px; }
+.fpv-hud-actions .fpv-debug-button { padding: 7px 10px; font-size: 11px; letter-spacing: 0; }
+.fpv-diagnostics { top: 56px; }
+@media (max-width: 600px) {
+  .fpv-hud { flex-wrap: wrap; }
+  .fpv-hud-actions { gap: 8px; }
+  .fpv-camera { height: clamp(180px, 52dvh, 520px); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .fpv-camera { height: 48dvh; min-height: 150px; }
+}
