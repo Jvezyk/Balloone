@@ -1,13 +1,24 @@
-# Titans Grupo 2 Trainee 2026.2
+# Balloone — Titans Grupo 2
 
-Repositório de documentação do grupo 2 do projeto Titans  Trainee 2026.2, mantido com [MkDocs](https://www.mkdocs.org/) e tema [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/).
+Projeto do processo Trainee Titans 2026.2, desenvolvido pelo Grupo 2 da UnB/FCTE. O repositório reúne documentação técnica, software web e firmware.
 
+## Organização do repositório
 
-## Repositórios do projeto
+| Área | Descrição |
+| --- | --- |
+| [Software](software/README.md) | Interface web em React e TypeScript, visualização e diagnósticos |
+| [Firmware](firmware/README.md) | Código C++17, diagnóstico nativo e implementação embarcada |
+| Documentação MkDocs | Histórico, registros e documentação do projeto |
 
-| Repositório | Função |
-|---|---|
-| `2026.2-Titans-Grupo-2-Docs` (este) | Documentação MkDocs |
+## Estado de desenvolvimento — 10/12/2026
+
+A implementação de software e firmware encontra-se em fase de estabilização. A compilação nativa, os testes de diagnóstico, os testes do frontend, o lint e o build web foram aprovados segundo relato do desenvolvedor. Não houve coleta independente dos logs nesta revisão.
+
+A validação física completa, a confirmação dos mecanismos de parada e a verificação da integração elétrica e mecânica permanecem pendentes de evidência. Os testes de software não equivalem à aprovação para operação física.
+
+## Documentação do projeto
+
+O site de documentação utiliza [MkDocs](https://www.mkdocs.org/) e [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/).
 
 ## Pré-requisitos
 
@@ -20,7 +31,7 @@ Repositório de documentação do grupo 2 do projeto Titans  Trainee 2026.2, man
 Entre na pasta do repositório:
 
 ```bash
-cd /caminho/para/2026.2-Titans-Grupo-2-Docs
+cd /caminho/para/Balloone
 ```
 
 Crie o ambiente virtual:
