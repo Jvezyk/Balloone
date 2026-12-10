@@ -1,3 +1,5 @@
+declare const __BALLOONE_HARDWARE__: boolean
+
 export function Header() {
   return (
     <header className="header">
@@ -7,7 +9,7 @@ export function Header() {
       </div>
 
       <span className="demo-badge">
-        MODO DEMONSTRATIVO
+        {__BALLOONE_HARDWARE__ ? 'Controle Wi-Fi' : 'Bancada local'}
       </span>
     </header>
   )

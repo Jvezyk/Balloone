@@ -422,3 +422,23 @@ h1 {
   .fpv-diagnostics { top: 0; bottom: 0; max-height: none; }
   .fpv-overlay-heading { position: sticky; top: 0; background: var(--background); z-index: 1; padding: 4px; }
 }
+
+.touch-hint, .stick-touch { display: none; }
+@media (pointer: coarse), (hover: none) {
+  .keyboard-hint, .stick-desktop { display: none; }
+  .touch-hint, .stick-touch { display: block; }
+  .stick-preview { user-select: none; -webkit-user-select: none; }
+  .stick-preview svg { width: min(100%, 150px, 32dvh); }
+  .stick-knob { stroke: var(--gold); }
+  .fpv-center .fpv-debug-button { min-height: 44px; }
+}
+
+.fpv-video-metrics {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--text);
+  font: 12px/1.4 monospace;
+}
+.fpv-video-metrics strong { color: var(--gold); }
