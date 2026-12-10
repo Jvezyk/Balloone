@@ -426,3 +426,36 @@ h1 {
   .fpv-diagnostics { background: var(--background); backdrop-filter: none; }
   .fpv-diagnostics .panel { background: var(--surface); }
 }
+
+
+/* Lightweight diagnostic overlay */
+.fpv-diagnostics {
+  background: rgba(16, 17, 21, .30);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  border-color: rgba(150, 153, 165, .16);
+  box-shadow: none;
+}
+.fpv-diagnostics .panel {
+  background: rgba(26, 28, 34, .10);
+  border: 0;
+  border-radius: 0;
+  padding: 14px;
+}
+.fpv-diagnostics .panel + .panel {
+  border-top: 1px solid rgba(150, 153, 165, .16);
+}
+.fpv-diagnostics .log-entry,
+.fpv-diagnostics .validation-row {
+  border-color: rgba(150, 153, 165, .13);
+}
+.fpv-diagnostics .fpv-debug-button {
+  background: rgba(26, 28, 34, .25);
+}
+@supports not (backdrop-filter: blur(3px)) {
+  .fpv-diagnostics { background: rgba(16, 17, 21, .85); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fpv-diagnostics { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .fpv-diagnostics .panel { background: var(--surface); }
+}
