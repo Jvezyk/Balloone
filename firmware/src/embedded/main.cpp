@@ -68,13 +68,17 @@ esp_err_t frame(httpd_req_t* req) {
     return status;
 }
 
-bool getWifiPassword(char (&password)[17]) {
+bool getWifiPassword(char (&password)[64]) {
     Preferences prefs;
     if (!prefs.begin("balloone-wifi", false)) return false;
-    if (prefs.isKey("password")) {
-        return prefs.getString("password", password, sizeof password) > 0
-            && strlen(password) == 16;
+    const size_t desired = strlen(panel::wifiPassword);
+    if (prefs.isKey("password")) prefs.getString("password", password, sizeof password);
+    if (desired > 0) {
+        if (strcmp(password, panel::wifiPassword) == 0) return true;
+        strcpy(password, panel::wifiPassword);
+        return prefs.putString("password", password) == desired;
     }
+    if (strlen(password) >= 8) return true;
     snprintf(password, sizeof password, "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
     return prefs.putString("password", password) == 16;
 }
@@ -141,7 +145,7 @@ void setup() {
     if (xTaskCreate(motorTask, "motor", 3072, nullptr, 2, nullptr) != pdPASS) return;
     cameraReady = initCamera();
     WiFi.mode(WIFI_AP);
-    char password[17]{};
+    char password[64]{};
     if (!getWifiPassword(password)) {
         Serial.println("Wi-Fi: falha ao acessar a senha salva.");
         return;
