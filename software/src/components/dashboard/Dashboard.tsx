@@ -117,6 +117,7 @@ export function Dashboard() {
         setReady(true)
         if (live) setVideoStats(output.fps > 0
           ? `${output.fps} FPS na ESP · captura ${output.captureMs} ms · envio ${output.sendMs} ms · maior intervalo ${output.gapMs} ms`
+            + (output.channel ? ` · canal ${output.channel} · ${(output.jpegBytes / 1024).toFixed(1)} KiB/quadro` : '')
           : output.fps === 0 ? 'aguardando amostra de vídeo' : 'firmware sem medição de FPS')
         setStatus(`Esq. ${output.left}% · Dir. ${output.right}%`)
         const now = performance.now()
