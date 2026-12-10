@@ -41,7 +41,7 @@ Use referência GND comum entre controlador e ponte. O PWM atua nas entradas IN1
    npm run dev
    ```
 
-4. Abra o endereço local exibido pelo Vite. Confira a câmera e teste **Ativar carrinho** com as rodas suspensas. Aplique pouco movimento em cada sentido. Solte o controle, confira a parada e depois verifique o botão **Parar**. Com as rodas ainda suspensas, teste a perda da conexão. A tarefa de motores zera a saída após 300 ms sem comando válido e verifica o tempo a cada 10 ms. Os valores no painel indicam comandos enviados às rodas, não velocidade medida.
+4. Abra o endereço local exibido pelo Vite. Confira a câmera e aguarde a conexão automática e teste os joysticks com as rodas suspensas. Aplique pouco movimento em cada sentido. Solte o controle, confira a parada e depois verifique o botão **Parar**. Com as rodas ainda suspensas, teste a perda da conexão. A tarefa de motores zera a saída após 300 ms sem comando válido e verifica o tempo a cada 10 ms. Os valores no painel indicam comandos enviados às rodas, não velocidade medida.
 5. Para voltar à bancada, encerre o Vite, execute `Remove-Item Env:BALLOONE_HARDWARE` e inicie `npm run dev` novamente.
 
-O painel usa o proxy do servidor Vite no computador. A imagem é atualizada por capturas JPEG sucessivas. A ESP32 recebe os comandos por `POST /drive?throttle=60&steering=20` na porta 80 e serve `GET /frame` na porta 81.
+No celular conectado ao Wi-Fi Balloone, abra `http://192.168.4.1/`. O painel recebe vídeo MJPEG contínuo de `http://192.168.4.1:82/stream`. No computador, o Vite encaminha `/stream` ao mesmo serviço. A foto individual continua em `http://192.168.4.1:81/frame`. Os comandos seguem pela porta 80.
