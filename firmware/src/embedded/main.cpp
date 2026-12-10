@@ -4,6 +4,7 @@
 #include <WebServer.h>
 #include <Preferences.h>
 #include <esp_camera.h>
+#include <esp_heap_caps.h>
 #include <esp_http_server.h>
 #include "panel_assets.h"
 
@@ -93,6 +94,10 @@ void streamVideo() {
         "Cache-Control: no-store\r\nConnection: close\r\n\r\n";
     uint32_t startWindow = millis(), lastFrame = startWindow;
     uint32_t frames = 0, captureTotal = 0, sendTotal = 0, maxGap = 0;
+    uint8_t* packet = nullptr;
+    size_t capacity = 0;
+    const uint32_t caps = MALLOC_CAP_8BIT | (psramFound() ? MALLOC_CAP_SPIRAM : MALLOC_CAP_INTERNAL);
+    constexpr char boundary[] = "\r\n--balloone\r\n";
     if (viewer.print(response) == sizeof(response) - 1 && viewer.print("--balloone\r\n") == 12) {
         while (viewer.connected()) {
             const uint32_t started = millis();
@@ -103,9 +108,26 @@ void streamVideo() {
             const int n = snprintf(header, sizeof header,
                 "Content-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n",
                 static_cast<unsigned>(fb->len));
-            const bool sent = viewer.write(reinterpret_cast<const uint8_t*>(header), n) == static_cast<size_t>(n)
-                && viewer.write(fb->buf, fb->len) == fb->len
-                && viewer.print("\r\n--balloone\r\n") == 14;
+            const size_t packetSize = n + fb->len + sizeof(boundary) - 1;
+            if (capacity < packetSize) {
+                const size_t rounded = (packetSize + 1023) & ~size_t(1023);
+                auto* larger = static_cast<uint8_t*>(heap_caps_realloc(packet, rounded, caps));
+                if (larger) {
+                    packet = larger;
+                    capacity = rounded;
+                }
+            }
+            bool sent;
+            if (capacity >= packetSize) {
+                memcpy(packet, header, n);
+                memcpy(packet + n, fb->buf, fb->len);
+                memcpy(packet + n + fb->len, boundary, sizeof(boundary) - 1);
+                sent = viewer.write(packet, packetSize) == packetSize;
+            } else {
+                sent = viewer.write(reinterpret_cast<const uint8_t*>(header), n) == static_cast<size_t>(n)
+                    && viewer.write(fb->buf, fb->len) == fb->len
+                    && viewer.print(boundary) == sizeof(boundary) - 1;
+            }
             esp_camera_fb_return(fb);
             if (!sent) break;
             const uint32_t now = millis();
@@ -128,6 +150,7 @@ void streamVideo() {
             delay(elapsed < framePeriodMs ? framePeriodMs - elapsed : 1);
         }
     }
+    heap_caps_free(packet);
     viewer.stop();
     portENTER_CRITICAL(&lock);
     videoStats = {};
