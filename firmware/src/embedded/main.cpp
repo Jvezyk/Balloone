@@ -14,6 +14,10 @@ constexpr int pins[] = {13, 14, 32, 33};
 constexpr int channels[] = {4, 5, 6, 7}; // Separate timers from camera XCLK.
 bool cameraReady;
 WebServer video(82);
+struct VideoStats {
+    uint32_t fps, captureMs, sendMs, gapMs, updatedAt;
+};
+VideoStats videoStats{};
 
 void wheels(int left, int right) {
     const int duty[] = {left, -left, right, -right};
@@ -52,10 +56,14 @@ esp_err_t command(httpd_req_t* req) {
     if (valid) car.command(throttle, steering, millis());
     else car.stop();
     const auto value = car.output(millis());
+    const auto stats = videoStats;
     portEXIT_CRITICAL(&lock);
     if (!valid) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "invalid axes");
-    char result[64];
-    snprintf(result, sizeof result, "{\"left\":%d,\"right\":%d}", value.left, value.right);
+    char result[176];
+    snprintf(result, sizeof result,
+             "{\"left\":%d,\"right\":%d,\"fps\":%u,\"captureMs\":%u,\"sendMs\":%u,\"gapMs\":%u}",
+             value.left, value.right, millis() - stats.updatedAt < 4000 ? stats.fps : 0,
+             stats.captureMs, stats.sendMs, stats.gapMs);
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, result);
 }
@@ -83,25 +91,47 @@ void streamVideo() {
     const char response[] = "HTTP/1.1 200 OK\r\n"
         "Content-Type: multipart/x-mixed-replace; boundary=balloone\r\n"
         "Cache-Control: no-store\r\nConnection: close\r\n\r\n";
-    if (viewer.print(response) == sizeof(response) - 1) {
+    uint32_t startWindow = millis(), lastFrame = startWindow;
+    uint32_t frames = 0, captureTotal = 0, sendTotal = 0, maxGap = 0;
+    if (viewer.print(response) == sizeof(response) - 1 && viewer.print("--balloone\r\n") == 12) {
         while (viewer.connected()) {
             const uint32_t started = millis();
             camera_fb_t* fb = esp_camera_fb_get();
             if (!fb) break;
+            const uint32_t captured = millis();
             char header[96];
             const int n = snprintf(header, sizeof header,
-                "--balloone\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n",
+                "Content-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n",
                 static_cast<unsigned>(fb->len));
             const bool sent = viewer.write(reinterpret_cast<const uint8_t*>(header), n) == static_cast<size_t>(n)
                 && viewer.write(fb->buf, fb->len) == fb->len
-                && viewer.print("\r\n") == 2;
+                && viewer.print("\r\n--balloone\r\n") == 14;
             esp_camera_fb_return(fb);
             if (!sent) break;
-            const uint32_t elapsed = millis() - started;
+            const uint32_t now = millis();
+            const uint32_t gap = now - lastFrame;
+            if (gap > maxGap) maxGap = gap;
+            lastFrame = now;
+            ++frames;
+            captureTotal += captured - started;
+            sendTotal += now - captured;
+            const uint32_t windowMs = now - startWindow;
+            if (windowMs >= 2000) {
+                portENTER_CRITICAL(&lock);
+                videoStats = {(frames * 1000 + windowMs / 2) / windowMs,
+                              captureTotal / frames, sendTotal / frames, maxGap, now};
+                portEXIT_CRITICAL(&lock);
+                startWindow = now;
+                frames = captureTotal = sendTotal = maxGap = 0;
+            }
+            const uint32_t elapsed = now - started;
             delay(elapsed < framePeriodMs ? framePeriodMs - elapsed : 1);
         }
     }
     viewer.stop();
+    portENTER_CRITICAL(&lock);
+    videoStats = {};
+    portEXIT_CRITICAL(&lock);
 }
 
 bool getWifiPassword(char (&password)[64]) {
