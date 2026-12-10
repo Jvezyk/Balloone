@@ -133,7 +133,7 @@ bool initCamera() {
     c.frame_size = hasPsram ? FRAMESIZE_QVGA : FRAMESIZE_QQVGA;
     Serial.printf("Camera: PSRAM livre %u bytes, buffer %s\n",
                   static_cast<unsigned>(ESP.getFreePsram()), hasPsram ? "PSRAM 320x240" : "DRAM 160x120");
-    c.jpeg_quality = 18; // Smaller JPEGs leave airtime for drive commands.
+    c.jpeg_quality = 16;
     c.fb_count = hasPsram ? 2 : 1;
     c.grab_mode = hasPsram ? CAMERA_GRAB_LATEST : CAMERA_GRAB_WHEN_EMPTY;
     const esp_err_t result = esp_camera_init(&c);
