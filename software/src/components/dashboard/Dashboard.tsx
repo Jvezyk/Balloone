@@ -16,10 +16,13 @@ export function Dashboard() {
   const [elapsed, setElapsed] = useState(0)
   const [showDiagnostics, setShowDiagnostics] = useState(false)
 
-  const [enabled, setEnabled] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [foreground, setForeground] = useState(() => !document.hidden)
+  const [ready, setReady] = useState(false)
+  const enabled = foreground && !paused
   const [axes, setAxes] = useState([0, 0])
   const input = useRef([0, 0])
-  const [status, setStatus] = useState('Parado')
+  const [status, setStatus] = useState('Conectando…')
   const [frame, setFrame] = useState(0)
   const frameTimer = useRef(0)
   const [cameraPaused, setCameraPaused] = useState(false)
@@ -43,30 +46,45 @@ export function Dashboard() {
   }, [])
 
   function axis(index: number, value: number) {
-    if (!enabled) return
+    if (!enabled || !ready) return
     pointerAxes.current[index] = value
     refreshAxes()
   }
 
   useEffect(() => {
+    const leave = () => setForeground(false)
+    const enter = () => setForeground(!document.hidden)
+    window.addEventListener('blur', leave)
+    window.addEventListener('focus', enter)
+    document.addEventListener('visibilitychange', enter)
+    return () => {
+      window.removeEventListener('blur', leave)
+      window.removeEventListener('focus', enter)
+      document.removeEventListener('visibilitychange', enter)
+    }
+  }, [])
+
+  useEffect(() => {
     if (!enabled) return
+    setStatus('Conectando…')
     let closed = false
     let next = 0
     let pending: AbortController | undefined
     let acknowledged = false
     let lastResponseMs: number | undefined
-    function stop() {
-      closed = true
+    function resetInputs() {
+      acknowledged = false
+      setReady(false)
+      pressed.current.clear()
+      pointerAxes.current = [0, 0]
       input.current = [0, 0]
       setAxes([0, 0])
-      setEnabled(false)
-      setStatus('Parado')
     }
-    function visibility() { if (document.hidden) stop() }
     function keyDown(e: KeyboardEvent) {
       if (closed || e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return
       if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest('input, textarea, select'))) return
-      if (e.key === 'Escape') { stop(); return }
+      if (e.key === 'Escape') { setPaused(true); return }
+      if (!acknowledged) return
       const key = e.key.toLowerCase()
       if (!driveKeys.has(key)) return
       e.preventDefault()
@@ -94,8 +112,9 @@ export function Dashboard() {
         if (!Number.isInteger(output?.left) || !Number.isInteger(output?.right)) {
           throw new Error('A resposta de /drive não contém os comandos das rodas.')
         }
-        acknowledged = true
         if (closed) return
+        acknowledged = true
+        setReady(true)
         setStatus(`Esq. ${output.left}% · Dir. ${output.right}%`)
         const now = performance.now()
         lastResponseMs = Math.round(now - started)
@@ -106,9 +125,10 @@ export function Dashboard() {
         next = window.setTimeout(send, Math.max(20, 100 - lastResponseMs))
       } catch (error) {
         if (!closed) {
-          stop()
+          resetInputs()
+          next = window.setTimeout(send, 750)
           const timeoutMessage = lastResponseMs === undefined
-            ? 'Ativação sem resposta em 4 s.'
+            ? 'Conexão sem resposta em 4 s.'
             : `Comando sem resposta. Última resposta em ${lastResponseMs} ms.`
           setStatus(request.signal.aborted ? timeoutMessage
             : error instanceof TypeError ? 'Falha de conexão ao enviar o comando.'
@@ -121,20 +141,13 @@ export function Dashboard() {
     void send()
     window.addEventListener('keydown', keyDown)
     window.addEventListener('keyup', keyUp)
-    window.addEventListener('blur', stop)
-    document.addEventListener('visibilitychange', visibility)
     return () => {
       closed = true
-      input.current = [0, 0]
-      setAxes([0, 0])
-      pressed.current.clear()
-      pointerAxes.current = [0, 0]
+      resetInputs()
       window.removeEventListener('keydown', keyDown)
       window.removeEventListener('keyup', keyUp)
       pending?.abort()
       clearTimeout(next)
-      window.removeEventListener('blur', stop)
-      document.removeEventListener('visibilitychange', visibility)
       void fetch('/drive?throttle=0&steering=0', { method: 'POST', keepalive: true }).catch(() => {})
     }
   }, [enabled, live, refreshAxes])
@@ -197,17 +210,15 @@ export function Dashboard() {
           <div className="fpv-camera-caption">{live ? 'CÂMERA FRONTAL' : 'BANCADA LOCAL'}</div>
         </section>
         <section className="fpv-controls" aria-label="Controles de movimento e direção">
-          <JoystickPreview key={String(enabled) + "mov"} label="Movimento" vertical value={axes[0]} change={v => axis(0, v)} />
+          <JoystickPreview key={String(ready) + "mov"} label="Movimento" vertical value={axes[0]} change={v => axis(0, v)} />
           <div className="fpv-center">
-            <button type="button" className="fpv-debug-button" onClick={() => {
-              setStatus('Parado')
-              setEnabled(v => !v)
-            }}>{enabled ? 'Parar' : live ? 'Ativar carrinho' : 'Testar controles'}</button>
-            <small role="status">{status}</small>
+            <button type="button" className="fpv-debug-button" onClick={() => setPaused(value => !value)}>
+              {paused ? 'Retomar' : 'Parar'}</button>
+            <small role="status">{paused || !foreground ? 'Parado' : status}</small>
             <small className="touch-hint">Arraste os dois controles. Solte para parar.</small>
             <small className="keyboard-hint">W/S · frente e ré<br />A/D · esquerda e direita<br />Esc · parar</small>
           </div>
-          <JoystickPreview key={String(enabled) + "dir"} label="Direção" value={axes[1]} change={v => axis(1, v)} />
+          <JoystickPreview key={String(ready) + "dir"} label="Direção" value={axes[1]} change={v => axis(1, v)} />
         </section>
         <section id="fpv-diagnostics" className="fpv-diagnostics" hidden={!showDiagnostics} aria-label="Diagnóstico demonstrativo">
           <div className="fpv-overlay-heading">
