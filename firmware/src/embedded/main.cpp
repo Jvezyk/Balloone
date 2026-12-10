@@ -1,0 +1,112 @@
+#include "drive/controller.h"
+#include <Arduino.h>
+#include <WiFi.h>
+#include <esp_camera.h>
+#include <esp_http_server.h>
+
+namespace {
+drive::Controller car;
+portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
+constexpr int pins[] = {13, 14, 32, 33};
+constexpr int channels[] = {4, 5, 6, 7}; // Separate timers from camera XCLK.
+bool cameraReady;
+
+void wheels(int left, int right) {
+    const int duty[] = {left, -left, right, -right};
+    // Clear the inactive inputs before energizing either direction.
+    for (int i = 0; i < 4; ++i)
+        if (duty[i] <= 0) ledcWrite(channels[i], 0);
+    for (int i = 0; i < 4; ++i)
+        if (duty[i] > 0) ledcWrite(channels[i], duty[i] * 255 / 100);
+}
+
+void motorTask(void*) {
+    for (;;) {
+        portENTER_CRITICAL(&lock);
+        const auto value = car.output(millis());
+        portEXIT_CRITICAL(&lock);
+        wheels(value.left, value.right);
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+
+esp_err_t command(httpd_req_t* req) {
+    char query[64], a[8], b[8];
+    auto number = [](char* s, int& out) {
+        char* end;
+        long n = strtol(s, &end, 10);
+        if (end == s || *end || n < -100 || n > 100) return false;
+        out = static_cast<int>(n);
+        return true;
+    };
+    int throttle = 0, steering = 0;
+    bool valid = httpd_req_get_url_query_str(req, query, sizeof query) == ESP_OK
+        && httpd_query_key_value(query, "throttle", a, sizeof a) == ESP_OK
+        && httpd_query_key_value(query, "steering", b, sizeof b) == ESP_OK
+        && number(a, throttle) && number(b, steering);
+    portENTER_CRITICAL(&lock);
+    if (valid) car.command(throttle, steering, millis());
+    else car.stop();
+    const auto value = car.output(millis());
+    portEXIT_CRITICAL(&lock);
+    if (!valid) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "invalid axes");
+    char result[64];
+    snprintf(result, sizeof result, "{\"left\":%d,\"right\":%d}", value.left, value.right);
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, result);
+}
+
+esp_err_t frame(httpd_req_t* req) {
+    camera_fb_t* fb = cameraReady ? esp_camera_fb_get() : nullptr;
+    if (!fb) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "camera unavailable");
+    httpd_resp_set_type(req, "image/jpeg");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    auto status = httpd_resp_send(req, reinterpret_cast<const char*>(fb->buf), fb->len);
+    esp_camera_fb_return(fb);
+    return status;
+}
+
+bool initCamera() {
+    camera_config_t c{};
+    c.pin_pwdn = -1; c.pin_reset = -1; c.pin_xclk = 21;
+    c.pin_sccb_sda = 26; c.pin_sccb_scl = 27;
+    c.pin_d0 = 4; c.pin_d1 = 5; c.pin_d2 = 18; c.pin_d3 = 19;
+    c.pin_d4 = 36; c.pin_d5 = 39; c.pin_d6 = 34; c.pin_d7 = 35;
+    c.pin_vsync = 25; c.pin_href = 23; c.pin_pclk = 22;
+    c.xclk_freq_hz = 20000000; c.ledc_timer = LEDC_TIMER_0; c.ledc_channel = LEDC_CHANNEL_0;
+    c.pixel_format = PIXFORMAT_JPEG; c.frame_size = FRAMESIZE_QVGA;
+    c.jpeg_quality = 14; c.fb_count = 1;
+    return esp_camera_init(&c) == ESP_OK;
+}
+
+bool serve(int port, const char* path, httpd_method_t method, esp_err_t (*handler)(httpd_req_t*)) {
+    httpd_handle_t server = nullptr;
+    httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+    config.server_port = port;
+    config.ctrl_port += port - 80;
+    httpd_uri_t route{};
+    route.uri = path; route.method = method; route.handler = handler;
+    return httpd_start(&server, &config) == ESP_OK && httpd_register_uri_handler(server, &route) == ESP_OK;
+}
+}
+
+void setup() {
+    Serial.begin(115200);
+    for (int i = 0; i < 4; ++i) {
+        pinMode(pins[i], OUTPUT);
+        digitalWrite(pins[i], LOW);
+        ledcSetup(channels[i], 1000, 8);
+        ledcWrite(channels[i], 0);
+        ledcAttachPin(pins[i], channels[i]);
+    }
+    if (xTaskCreate(motorTask, "motor", 3072, nullptr, 2, nullptr) != pdPASS) return;
+    cameraReady = initCamera();
+    WiFi.mode(WIFI_AP);
+    char password[17];
+    snprintf(password, sizeof password, "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
+    if (!WiFi.softAP("Balloone", password, 1, false, 1)) return;
+    Serial.printf("Wi-Fi Balloone / senha %s / IP %s\n", password, WiFi.softAPIP().toString().c_str());
+    Serial.printf("Camera %d / comandos %d / imagens %d\n", cameraReady,
+                  serve(80, "/drive", HTTP_POST, command), serve(81, "/frame", HTTP_GET, frame));
+}
+void loop() { delay(1000); }
