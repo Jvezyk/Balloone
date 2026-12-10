@@ -396,3 +396,33 @@ h1 {
 @media (orientation: landscape) and (max-height: 540px) {
   .fpv-camera { height: 48dvh; min-height: 150px; }
 }
+
+
+/* Translucent diagnostic overlay (offline presentation) */
+.fpv-diagnostics {
+  background: rgba(16, 17, 21, .68);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-color: rgba(150, 153, 165, .24);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .24);
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: #535660 transparent;
+}
+.fpv-diagnostics .panel {
+  background: rgba(26, 28, 34, .46);
+  border-color: rgba(150, 153, 165, .17);
+}
+.fpv-diagnostics .fpv-debug-button {
+  background: rgba(26, 28, 34, .55);
+}
+.fpv-diagnostics::-webkit-scrollbar { width: 6px; }
+.fpv-diagnostics::-webkit-scrollbar-track { background: transparent; }
+.fpv-diagnostics::-webkit-scrollbar-thumb { background: #535660; border-radius: 6px; }
+@supports not (backdrop-filter: blur(12px)) {
+  .fpv-diagnostics { background: rgba(16, 17, 21, .93); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fpv-diagnostics { background: var(--background); backdrop-filter: none; }
+  .fpv-diagnostics .panel { background: var(--surface); }
+}
