@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityLog } from './ActivityLog'
 import { StatusPanel } from './StatusPanel'
 import { JoystickPreview } from './JoystickPreview'
 
 declare const __BALLOONE_HARDWARE__: boolean
+
+const driveKeys = new Set(['w', 'a', 's', 'd'])
 
 function formatElapsed(seconds: number) {
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
@@ -23,10 +25,22 @@ export function Dashboard() {
   const [cameraError, setCameraError] = useState(false)
   const live = __BALLOONE_HARDWARE__
 
+  const pointerAxes = useRef([0, 0])
+  const pressed = useRef(new Set<string>())
+  const refreshAxes = useCallback(() => {
+    const keys = pressed.current
+    const [throttle, steering] = pointerAxes.current
+    input.current = [
+      keys.has('w') || keys.has('s') ? 60 * (Number(keys.has('w')) - Number(keys.has('s'))) : throttle,
+      keys.has('a') || keys.has('d') ? 40 * (Number(keys.has('d')) - Number(keys.has('a'))) : steering,
+    ]
+    setAxes([...input.current])
+  }, [])
+
   function axis(index: number, value: number) {
     if (!enabled) return
-    input.current[index] = value
-    setAxes([...input.current])
+    pointerAxes.current[index] = value
+    refreshAxes()
   }
 
   useEffect(() => {
@@ -41,6 +55,19 @@ export function Dashboard() {
       setStatus('Parado')
     }
     function visibility() { if (document.hidden) stop() }
+    function keyDown(e: KeyboardEvent) {
+      if (closed || e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return
+      if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest('input, textarea, select'))) return
+      if (e.key === 'Escape') { stop(); return }
+      const key = e.key.toLowerCase()
+      if (!driveKeys.has(key)) return
+      e.preventDefault()
+      pressed.current.add(key)
+      refreshAxes()
+    }
+    function keyUp(e: KeyboardEvent) {
+      if (!closed && pressed.current.delete(e.key.toLowerCase())) refreshAxes()
+    }
     async function send() {
       const [throttle, steering] = input.current
       try {
@@ -63,18 +90,24 @@ export function Dashboard() {
       }
     }
     void send()
+    window.addEventListener('keydown', keyDown)
+    window.addEventListener('keyup', keyUp)
     window.addEventListener('blur', stop)
     document.addEventListener('visibilitychange', visibility)
     return () => {
       closed = true
       input.current = [0, 0]
       setAxes([0, 0])
+      pressed.current.clear()
+      pointerAxes.current = [0, 0]
+      window.removeEventListener('keydown', keyDown)
+      window.removeEventListener('keyup', keyUp)
       clearTimeout(next)
       window.removeEventListener('blur', stop)
       document.removeEventListener('visibilitychange', visibility)
       void fetch('/drive?throttle=0&steering=0', { method: 'POST', keepalive: true }).catch(() => {})
     }
-  }, [enabled, live])
+  }, [enabled, live, refreshAxes])
 
   function nextFrame(failed: boolean) {
     setCameraError(failed)
@@ -117,16 +150,17 @@ export function Dashboard() {
           </div>}
           <div className="fpv-camera-caption">{live ? 'CÂMERA FRONTAL' : 'BANCADA LOCAL'}</div>
         </section>
-        <section className="fpv-controls" aria-label="Composição visual do controlador">
-          <JoystickPreview label="Movimento" vertical value={axes[0]} change={v => axis(0, v)} />
+        <section className="fpv-controls" aria-label="Controles de movimento e direção">
+          <JoystickPreview key={String(enabled) + "mov"} label="Movimento" vertical value={axes[0]} change={v => axis(0, v)} />
           <div className="fpv-center">
             <button type="button" className="fpv-debug-button" onClick={() => {
               setStatus('Parado')
               setEnabled(v => !v)
             }}>{enabled ? 'Parar' : live ? 'Ativar carrinho' : 'Testar controles'}</button>
             <small>{status}</small>
+            <small>W/S · frente e ré<br />A/D · esquerda e direita<br />Esc · parar</small>
           </div>
-          <JoystickPreview label="Direção" value={axes[1]} change={v => axis(1, v)} />
+          <JoystickPreview key={String(enabled) + "dir"} label="Direção" value={axes[1]} change={v => axis(1, v)} />
         </section>
         <section id="fpv-diagnostics" className="fpv-diagnostics" hidden={!showDiagnostics} aria-label="Diagnóstico demonstrativo">
           <div className="fpv-overlay-heading">
