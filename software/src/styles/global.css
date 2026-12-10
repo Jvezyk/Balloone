@@ -617,3 +617,17 @@ h1 {
   body, .footer { background-image: none; }
   .fpv-center > .fpv-debug-button { box-shadow: none; }
 }
+
+
+/* The record artwork rotates independently of its translated control group. */
+@keyframes balloone-record-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stick-preview svg g[aria-hidden="true"] {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: balloone-record-spin 5s linear infinite;
+  }
+}
