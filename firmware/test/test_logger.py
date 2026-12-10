@@ -43,8 +43,16 @@ class TestLogger(unittest.TestCase):
             "[INFO] Balloone - Grupo 2",
             "[INFO] Ambiente de teste local",
             "[OK] Teste de informacao",
-            "[WARN] Aviso simulado"
+            "[WARN] Aviso simulado",
+            "[INFO] ",
+            "[INFO] Caracteres especiais: [] {} !? %"
         ])
+
+    def test_empty_message(self):
+        self.assertIn("[INFO] ", self.result.stdout.splitlines())
+
+    def test_special_characters(self):
+        self.assertIn("[INFO] Caracteres especiais: [] {} !? %", self.result.stdout.splitlines())
 
     def test_stderr_only_error(self):
         self.assertEqual(self.result.stderr.splitlines(), [
