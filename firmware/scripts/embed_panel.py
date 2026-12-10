@@ -11,6 +11,9 @@ Import("env")  # provided by PlatformIO / SCons
 software = Path(env.subst("$PROJECT_DIR")).resolve().parent / "software"
 build = Path(env.subst("$BUILD_DIR")).resolve()
 dist = build / "panel"
+password = os.environ.get("BALLOONE_WIFI_PASSWORD", "")
+if password and not (8 <= len(password) <= 63 and all(32 <= ord(ch) <= 126 for ch in password)):
+    raise ValueError("Escolha uma senha de 8 a 63 caracteres, sem acentos.")
 npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
 if not npm:
     raise RuntimeError("Instale Node.js e npm para compilar o painel do Balloone.")
@@ -23,6 +26,7 @@ types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css",
          ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon",
          ".woff2": "font/woff2"}
 lines = ["#pragma once", "namespace panel {",
+         "static const char wifiPassword[] = {" + ",".join(str(n) for n in (*password.encode("ascii"), 0)) + "};",
          "struct Asset { const char* path; const char* mime; const unsigned char* data; size_t size; };"]
 entries = []
 for path in sorted(dist.rglob("*")):
