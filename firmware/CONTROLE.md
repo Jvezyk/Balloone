@@ -32,7 +32,7 @@ Use referência GND comum entre controlador e ponte. O PWM atua nas entradas IN1
 
 ## Rodar com a placa
 
-1. Na pasta firmware, execute `pio run -e wrover_cam` para compilar. Com a placa conectada por USB, execute `pio run -e wrover_cam -t upload` e abra `pio device monitor -b 115200`. Pressione reset e acompanhe o diagnóstico. A senha da rede muda a cada reinício.
+1. Na pasta firmware, execute `pio run -e wrover_cam` para compilar. Com a placa conectada por USB, execute `pio run -e wrover_cam -t upload` e abra `pio device monitor -b 115200`. Pressione reset e acompanhe o diagnóstico. A placa gera a senha uma vez e a guarda na memória persistente. O monitor mostra a mesma senha após cada reinício enquanto essa memória for preservada.
 2. Conecte o computador à rede **Balloone** com a senha impressa no monitor. A ESP32 atende em 192.168.4.1. A câmera e os comandos usam servidores distintos.
 3. Na pasta software, interrompa o Vite se estiver aberto e rode no PowerShell:
 
