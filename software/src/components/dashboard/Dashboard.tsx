@@ -22,11 +22,14 @@ export function Dashboard() {
   const [status, setStatus] = useState('Parado')
   const [frame, setFrame] = useState(0)
   const frameTimer = useRef(0)
+  const [cameraPaused, setCameraPaused] = useState(false)
+  const frameReadyAt = useRef(Infinity)
   const [cameraError, setCameraError] = useState(false)
   const live = __BALLOONE_HARDWARE__
   const framePath = window.location.hostname === '192.168.4.1'
     ? 'http://192.168.4.1:81/frame' : '/frame'
 
+  const cameraPausedRef = useRef(false)
   const pointerAxes = useRef([0, 0])
   const pressed = useRef(new Set<string>())
   const refreshAxes = useCallback(() => {
@@ -51,6 +54,7 @@ export function Dashboard() {
     let next = 0
     let pending: AbortController | undefined
     let acknowledged = false
+    let lastResponseMs: number | undefined
     function stop() {
       closed = true
       input.current = [0, 0]
@@ -74,6 +78,7 @@ export function Dashboard() {
     }
     async function send() {
       const [throttle, steering] = acknowledged ? input.current : [0, 0]
+      const started = performance.now()
       const request = new AbortController()
       pending = request
       const timer = window.setTimeout(() => request.abort(), live && acknowledged ? 1000 : 4000)
@@ -92,11 +97,20 @@ export function Dashboard() {
         acknowledged = true
         if (closed) return
         setStatus(`Esq. ${output.left}% · Dir. ${output.right}%`)
-        next = window.setTimeout(send, 80)
+        const now = performance.now()
+        lastResponseMs = Math.round(now - started)
+        if (!cameraPausedRef.current && lastResponseMs < 150 && now >= frameReadyAt.current) {
+          frameReadyAt.current = Infinity
+          setFrame(n => n + 1)
+        }
+        next = window.setTimeout(send, Math.max(20, 100 - lastResponseMs))
       } catch (error) {
         if (!closed) {
           stop()
-          setStatus(request.signal.aborted ? 'Tempo esgotado ao enviar o comando.'
+          const timeoutMessage = lastResponseMs === undefined
+            ? 'Ativação sem resposta em 4 s.'
+            : `Comando sem resposta. Última resposta em ${lastResponseMs} ms.`
+          setStatus(request.signal.aborted ? timeoutMessage
             : error instanceof TypeError ? 'Falha de conexão ao enviar o comando.'
             : error instanceof Error ? error.message : 'Falha ao enviar o comando.')
         }
@@ -126,11 +140,23 @@ export function Dashboard() {
   }, [enabled, live, refreshAxes])
 
   function nextFrame(failed: boolean) {
+    if (cameraPausedRef.current) return
     setCameraError(failed)
     clearTimeout(frameTimer.current)
-    frameTimer.current = window.setTimeout(() => setFrame(n => n + 1), failed ? 1500 : 80)
+    const delay = failed ? 1500 : enabled ? 200 : 80
+    frameReadyAt.current = performance.now() + delay
+    if (!enabled) frameTimer.current = window.setTimeout(() => setFrame(n => n + 1), delay)
   }
-  useEffect(() => () => clearTimeout(frameTimer.current), [])
+
+  useEffect(() => {
+    clearTimeout(frameTimer.current)
+    frameReadyAt.current = Infinity
+    if (live && !cameraPaused) {
+      if (enabled) frameReadyAt.current = performance.now()
+      else setFrame(n => n + 1)
+    }
+    return () => clearTimeout(frameTimer.current)
+  }, [enabled, live, cameraPaused])
 
   useEffect(() => {
     const start = performance.now()
@@ -145,18 +171,22 @@ export function Dashboard() {
       <div className="fpv-stage">
         <section className="fpv-camera" aria-label="Prévia da câmera">
           <div className="fpv-hud">
-            <span>CAM 01 · {live ? (cameraError ? 'SEM IMAGEM' : 'ESP32') : 'OFFLINE'}</span>
+            <span>CAM 01 · {live ? (cameraPaused ? 'PAUSADA' : cameraError ? 'SEM IMAGEM' : 'ESP32') : 'OFFLINE'}</span>
             <div className="fpv-hud-actions">
+              {live && <button type="button" className="fpv-debug-button" aria-pressed={cameraPaused} onClick={() => {
+                cameraPausedRef.current = !cameraPaused
+                setCameraPaused(!cameraPaused)
+              }}>{cameraPaused ? 'Retomar câmera' : 'Pausar câmera'}</button>}
               <span>SESSÃO {formatElapsed(elapsed)}</span>
               <button type="button" className="fpv-debug-button" aria-expanded={showDiagnostics} aria-controls="fpv-diagnostics" onClick={() => setShowDiagnostics(value => !value)}>
                 {showDiagnostics ? 'Ocultar diagnóstico' : 'Diagnóstico'}
               </button>
             </div>
           </div>
-          {live && <img alt="Câmera frontal do Balloone" src={`${framePath}?t=${frame}`}
+          {live && !cameraPaused && <img alt="Câmera frontal do Balloone" src={`${framePath}?t=${frame}`}
             style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             onLoad={() => nextFrame(false)} onError={() => nextFrame(true)} />}
-          {(!live || cameraError) && <div className="fpv-camera-empty">
+          {(!live || (!cameraPaused && cameraError)) && <div className="fpv-camera-empty">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
               <rect x="2" y="5" width="14" height="14" rx="2" />
               <path d="m16 10 6-3v10l-6-3M2 2l20 20" />
