@@ -120,6 +120,7 @@ bool serve(int port, const char* path, httpd_method_t method, esp_err_t (*handle
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.uri_match_fn = httpd_uri_match_wildcard;
     config.server_port = port;
+    config.lru_purge_enable = true;
     config.ctrl_port += port - 80;
     httpd_uri_t route{};
     route.uri = path; route.method = method; route.handler = handler;
