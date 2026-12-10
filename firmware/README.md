@@ -59,3 +59,22 @@ python test/test_logger.py
 ```
 
 A suíte revisada permanece pendente de execução local. O resultado esperado é dez testes aprovados; não constitui evidência de validação embarcada ou física.
+
+
+## Arquitetura de diagnóstico local
+
+- `include/core/version.h`: identificação da versão do módulo.
+- `include/diagnostics/report.h` e `src/diagnostics/report.cpp`: relatório textual independente.
+- `include/logger.h` e `src/logger.cpp`: Logger existente, preservado.
+- `src/main.cpp`: demonstração original e opção local `--report`.
+
+Após a compilação nativa, no Windows:
+
+```powershell
+.\.pio\build\native\program.exe --report
+python test/test_logger.py
+```
+
+No Linux, o executável não possui a extensão .exe.
+
+A suíte possui 13 casos previstos, incluindo os dez anteriores, identificação do relatório e tratamento de opção inválida. Execução da revisão pendente. O relatório não mede hardware e não representa validação do equipamento.

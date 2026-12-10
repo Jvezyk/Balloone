@@ -65,5 +65,30 @@ class TestLogger(unittest.TestCase):
             self.assertNotIn(level, self.result.stderr)
 
 
+class TestDiagnosticReport(unittest.TestCase):
+    def run_option(self, option):
+        return subprocess.run(
+            [str(PROGRAM), option], capture_output=True,
+            text=True, encoding="utf-8", timeout=10
+        )
+
+    def test_report_exit(self):
+        result = self.run_option("--report")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, "")
+
+    def test_report_identity(self):
+        result = self.run_option("--report")
+        self.assertIn("Versao: 0.1.0", result.stdout)
+        self.assertIn("Ambiente: native-offline", result.stdout)
+        self.assertIn("Validacao fisica: nao realizada", result.stdout)
+
+    def test_invalid_option(self):
+        result = self.run_option("--invalid")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("[ERROR] Opcao de diagnostico desconhecida", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
