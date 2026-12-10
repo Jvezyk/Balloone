@@ -36,20 +36,16 @@ export function Dashboard() {
 
   return (
     <main className="dashboard fpv-demo">
-      <div className="fpv-toolbar">
-        <div>
-          <p className="eyebrow">GRUPO 02 / TRAINEE 2026.2</p>
-          <h1>Balloone <small> / Demo</small></h1>
-        </div>
-        <button type="button" className="fpv-debug-button" aria-expanded={showDiagnostics} aria-controls="fpv-diagnostics" onClick={() => setShowDiagnostics(value => !value)}>
-          {showDiagnostics ? 'Ocultar diagnóstico' : 'Diagnóstico'}
-        </button>
-      </div>
       <div className="fpv-stage">
         <section className="fpv-camera" aria-label="Prévia da câmera">
           <div className="fpv-hud">
             <span>CAM 01 · OFFLINE</span>
-            <span>SESSÃO {formatElapsed(elapsed)}</span>
+            <div className="fpv-hud-actions">
+              <span>SESSÃO {formatElapsed(elapsed)}</span>
+              <button type="button" className="fpv-debug-button" aria-expanded={showDiagnostics} aria-controls="fpv-diagnostics" onClick={() => setShowDiagnostics(value => !value)}>
+                {showDiagnostics ? 'Ocultar diagnóstico' : 'Diagnóstico'}
+              </button>
+            </div>
           </div>
           <div className="fpv-camera-empty">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
