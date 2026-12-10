@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { logs } from '../../mocks/demoData'
-import type { LogLevel } from '../../types/diagnostics'
+import { filterLogs, formatLogExport } from '../../utils/logs'
+import type { LogFilter as Filter } from '../../utils/logs'
 import { Panel } from '../ui/Panel'
-
-type Filter = 'ALL' | LogLevel
 
 const filters: Filter[] = [
   'ALL',
@@ -17,19 +16,10 @@ export function ActivityLog() {
   const [filter, setFilter] = useState<Filter>('ALL')
   const [entries, setEntries] = useState([...logs])
 
-  const filteredLogs = entries.filter(
-    log => filter === 'ALL' || log.level === filter
-  )
+  const filteredLogs = filterLogs(entries, filter)
 
   function exportLogs() {
-    const content = [
-      'BALLOONE - Grupo 2',
-      'Registros demonstrativos de software',
-      '',
-      ...filteredLogs.map(
-        log => `[${log.level}] ${log.message}`
-      )
-    ].join('\n')
+    const content = formatLogExport(filteredLogs)
 
     const blob = new Blob([content], {
       type: 'text/plain;charset=utf-8'
@@ -51,7 +41,7 @@ export function ActivityLog() {
   }
 
   return (
-    <Panel title="Registro de eventos">
+    <Panel title="Registro de eventos demonstrativos">
       <div className="log-toolbar">
         <div className="log-filters">
           {filters.map(item => (
