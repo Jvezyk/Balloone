@@ -77,7 +77,7 @@ void streamVideo() {
         video.send(503, "text/plain", "camera unavailable");
         return;
     }
-    constexpr uint32_t framePeriodMs = 50; // Up to 20 frames per second.
+    constexpr uint32_t framePeriodMs = 33; // Target approximately 30 frames per second.
     WiFiClient viewer = video.client();
     viewer.setNoDelay(true);
     const char response[] = "HTTP/1.1 200 OK\r\n"
