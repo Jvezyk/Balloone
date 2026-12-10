@@ -26,9 +26,10 @@ export function JoystickPreview({ label, vertical = false, value, change }: Prop
           move(e)
         }}
         onPointerMove={move} onPointerUp={release} onLostPointerCapture={release} onPointerCancel={release}>
-        <circle cx="80" cy="80" r="74" className="stick-base" />
-        <circle cx="80" cy="80" r="53" className="stick-ring" />
-        <path d="M80 6V154M6 80H154" className="stick-axis" />
+        <g transform={vertical ? 'rotate(90 80 80)' : undefined}>
+          <rect x="5" y="48" width="150" height="64" rx="32" className="stick-base" />
+          <path d="M18 80H142" className="stick-axis" />
+        </g>
         <g transform={`translate(${vertical ? 0 : value * 0.44} ${vertical ? -value * 0.44 : 0})`}>
         <circle cx="80" cy="80" r="30" className="stick-knob" />
         <circle cx="80" cy="80" r="21" className="stick-center" />
