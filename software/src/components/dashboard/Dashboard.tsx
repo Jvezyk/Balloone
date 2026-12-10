@@ -23,16 +23,14 @@ export function Dashboard() {
   const [axes, setAxes] = useState([0, 0])
   const input = useRef([0, 0])
   const [status, setStatus] = useState('Conectando…')
-  const [frame, setFrame] = useState(0)
+  const [videoAttempt, setVideoAttempt] = useState(0)
   const frameTimer = useRef(0)
   const [cameraPaused, setCameraPaused] = useState(false)
-  const frameReadyAt = useRef(Infinity)
   const [cameraError, setCameraError] = useState(false)
   const live = __BALLOONE_HARDWARE__
-  const framePath = window.location.hostname === '192.168.4.1'
-    ? 'http://192.168.4.1:81/frame' : '/frame'
+  const streamPath = window.location.hostname === '192.168.4.1'
+    ? 'http://192.168.4.1:82/stream' : '/stream'
 
-  const cameraPausedRef = useRef(false)
   const pointerAxes = useRef([0, 0])
   const pressed = useRef(new Set<string>())
   const refreshAxes = useCallback(() => {
@@ -118,10 +116,6 @@ export function Dashboard() {
         setStatus(`Esq. ${output.left}% · Dir. ${output.right}%`)
         const now = performance.now()
         lastResponseMs = Math.round(now - started)
-        if (!cameraPausedRef.current && lastResponseMs < 150 && now >= frameReadyAt.current) {
-          frameReadyAt.current = Infinity
-          setFrame(n => n + 1)
-        }
         next = window.setTimeout(send, Math.max(20, 100 - lastResponseMs))
       } catch (error) {
         if (!closed) {
@@ -152,24 +146,13 @@ export function Dashboard() {
     }
   }, [enabled, live, refreshAxes])
 
-  function nextFrame(failed: boolean) {
-    if (cameraPausedRef.current) return
-    setCameraError(failed)
+  const showVideo = live && foreground && !cameraPaused
+  function reconnectVideo() {
+    setCameraError(true)
     clearTimeout(frameTimer.current)
-    const delay = failed ? 1500 : enabled ? 200 : 80
-    frameReadyAt.current = performance.now() + delay
-    if (!enabled) frameTimer.current = window.setTimeout(() => setFrame(n => n + 1), delay)
+    frameTimer.current = window.setTimeout(() => setVideoAttempt(n => n + 1), 1500)
   }
-
-  useEffect(() => {
-    clearTimeout(frameTimer.current)
-    frameReadyAt.current = Infinity
-    if (live && !cameraPaused) {
-      if (enabled) frameReadyAt.current = performance.now()
-      else setFrame(n => n + 1)
-    }
-    return () => clearTimeout(frameTimer.current)
-  }, [enabled, live, cameraPaused])
+  useEffect(() => () => clearTimeout(frameTimer.current), [showVideo])
 
   useEffect(() => {
     const start = performance.now()
@@ -187,7 +170,7 @@ export function Dashboard() {
             <span>CAM 01 · {live ? (cameraPaused ? 'PAUSADA' : cameraError ? 'SEM IMAGEM' : 'ESP32') : 'OFFLINE'}</span>
             <div className="fpv-hud-actions">
               {live && <button type="button" className="fpv-debug-button" aria-pressed={cameraPaused} onClick={() => {
-                cameraPausedRef.current = !cameraPaused
+                setCameraError(false)
                 setCameraPaused(!cameraPaused)
               }}>{cameraPaused ? 'Retomar câmera' : 'Pausar câmera'}</button>}
               <span>SESSÃO {formatElapsed(elapsed)}</span>
@@ -196,9 +179,9 @@ export function Dashboard() {
               </button>
             </div>
           </div>
-          {live && !cameraPaused && <img alt="Câmera frontal do Balloone" src={`${framePath}?t=${frame}`}
+          {showVideo && <img alt="Câmera frontal do Balloone" src={`${streamPath}?v=${videoAttempt}`}
             style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-            onLoad={() => nextFrame(false)} onError={() => nextFrame(true)} />}
+            onLoad={() => setCameraError(false)} onError={reconnectVideo} />}
           {(!live || (!cameraPaused && cameraError)) && <div className="fpv-camera-empty">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
               <rect x="2" y="5" width="14" height="14" rx="2" />
