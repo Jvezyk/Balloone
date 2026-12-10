@@ -22,6 +22,7 @@ export function Dashboard() {
   const enabled = foreground && !paused
   const [axes, setAxes] = useState([0, 0])
   const input = useRef([0, 0])
+  const [videoStats, setVideoStats] = useState('')
   const [status, setStatus] = useState('Conectando…')
   const [videoAttempt, setVideoAttempt] = useState(0)
   const frameTimer = useRef(0)
@@ -73,6 +74,7 @@ export function Dashboard() {
     function resetInputs() {
       acknowledged = false
       setReady(false)
+      setVideoStats('')
       pressed.current.clear()
       pointerAxes.current = [0, 0]
       input.current = [0, 0]
@@ -113,6 +115,9 @@ export function Dashboard() {
         if (closed) return
         acknowledged = true
         setReady(true)
+        if (live) setVideoStats(output.fps > 0
+          ? `${output.fps} FPS na ESP · captura ${output.captureMs} ms · envio ${output.sendMs} ms · maior intervalo ${output.gapMs} ms`
+          : '')
         setStatus(`Esq. ${output.left}% · Dir. ${output.right}%`)
         const now = performance.now()
         lastResponseMs = Math.round(now - started)
@@ -190,7 +195,7 @@ export function Dashboard() {
             <strong>Sem transmissão disponível</strong>
             <small>{live ? 'Aguardando a OV2640' : 'Bancada sem câmera conectada'}</small>
           </div>}
-          <div className="fpv-camera-caption">{live ? 'CÂMERA FRONTAL' : 'BANCADA LOCAL'}</div>
+          <div className="fpv-camera-caption">{showVideo && !cameraError && videoStats ? videoStats : live ? 'CÂMERA FRONTAL' : 'BANCADA LOCAL'}</div>
         </section>
         <section className="fpv-controls" aria-label="Controles de movimento e direção">
           <JoystickPreview key={String(ready) + "mov"} label="Movimento" vertical value={axes[0]} change={v => axis(0, v)} />
