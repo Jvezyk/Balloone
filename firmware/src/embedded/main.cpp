@@ -74,9 +74,16 @@ bool initCamera() {
     c.pin_d4 = 36; c.pin_d5 = 39; c.pin_d6 = 34; c.pin_d7 = 35;
     c.pin_vsync = 25; c.pin_href = 23; c.pin_pclk = 22;
     c.xclk_freq_hz = 20000000; c.ledc_timer = LEDC_TIMER_0; c.ledc_channel = LEDC_CHANNEL_0;
-    c.pixel_format = PIXFORMAT_JPEG; c.frame_size = FRAMESIZE_QVGA;
+    const bool hasPsram = psramFound();
+    c.pixel_format = PIXFORMAT_JPEG;
+    c.fb_location = hasPsram ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
+    c.frame_size = hasPsram ? FRAMESIZE_QVGA : FRAMESIZE_QQVGA;
+    Serial.printf("Camera: PSRAM livre %u bytes, buffer %s\n",
+                  static_cast<unsigned>(ESP.getFreePsram()), hasPsram ? "PSRAM 320x240" : "DRAM 160x120");
     c.jpeg_quality = 14; c.fb_count = 1;
-    return esp_camera_init(&c) == ESP_OK;
+    const esp_err_t result = esp_camera_init(&c);
+    if (result != ESP_OK) Serial.printf("Camera: init falhou (%s)\n", esp_err_to_name(result));
+    return result == ESP_OK;
 }
 
 bool serve(int port, const char* path, httpd_method_t method, esp_err_t (*handler)(httpd_req_t*)) {
