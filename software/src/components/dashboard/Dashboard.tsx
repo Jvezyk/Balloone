@@ -24,6 +24,8 @@ export function Dashboard() {
   const frameTimer = useRef(0)
   const [cameraError, setCameraError] = useState(false)
   const live = __BALLOONE_HARDWARE__
+  const framePath = window.location.hostname === '192.168.4.1'
+    ? 'http://192.168.4.1:81/frame' : '/frame'
 
   const pointerAxes = useRef([0, 0])
   const pressed = useRef(new Set<string>())
@@ -137,7 +139,7 @@ export function Dashboard() {
               </button>
             </div>
           </div>
-          {live && <img alt="Câmera frontal do Balloone" src={`/frame?t=${frame}`}
+          {live && <img alt="Câmera frontal do Balloone" src={`${framePath}?t=${frame}`}
             style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             onLoad={() => nextFrame(false)} onError={() => nextFrame(true)} />}
           {(!live || cameraError) && <div className="fpv-camera-empty">
