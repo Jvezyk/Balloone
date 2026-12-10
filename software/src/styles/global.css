@@ -260,3 +260,165 @@ h1 {
     gap: 12px;
   }
 }
+
+/* FPV-inspired offline presentation */
+.fpv-demo { width: min(1280px, 96%); margin: 20px auto; }
+.fpv-hud, .fpv-overlay-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.fpv-debug-button {
+  color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px 14px; cursor: pointer; font: inherit;
+}
+.fpv-debug-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.fpv-stage { position: relative; }
+.fpv-camera {
+  min-height: 180px; height: clamp(180px, 49dvh, 660px);
+  display: flex; flex-direction: column; justify-content: space-between;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: #08090c; padding: clamp(12px, 2vw, 24px);
+}
+.fpv-hud, .fpv-camera-caption {
+  color: var(--gold); font: 11px monospace; letter-spacing: 1px;
+}
+.fpv-camera-empty {
+  display: grid; justify-items: center; gap: 12px; text-align: center;
+  color: var(--muted); padding: 8px;
+}
+.fpv-camera-empty strong { color: var(--text); }
+.fpv-controls {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr);
+  align-items: center; gap: 12px; padding: 14px 0;
+}
+.stick-preview { margin: 0; display: grid; justify-items: center; gap: 8px; }
+.stick-preview svg { width: min(100%, 148px); display: block; }
+.stick-preview figcaption, .fpv-center small { color: var(--muted); font-size: 11px; text-align: center; }
+.stick-base { fill: #1a1c22; stroke: #565963; stroke-width: 1.5; }
+.stick-ring, .stick-axis { fill: none; stroke: #454852; stroke-dasharray: 3 5; }
+.stick-knob { fill: #373b45; stroke: #9295a0; stroke-width: 1.5; }
+.stick-center { fill: #272a32; }
+.fpv-center { display: grid; justify-items: center; gap: 8px; }
+.fpv-diagnostics {
+  position: absolute; top: 8px; right: 8px; z-index: 3;
+  width: min(620px, calc(100% - 16px)); max-height: min(75dvh, 720px);
+  overflow: auto; display: grid; gap: 12px; padding: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: rgba(16, 17, 21, .97); box-shadow: 0 12px 40px #0008;
+}
+.fpv-diagnostics[hidden] { display: none; }
+.fpv-overlay-heading h2 { margin: 0; font-size: 16px; }
+@media (max-width: 600px) {
+  .fpv-demo { margin: 12px auto; }
+  .fpv-controls { gap: 6px; padding: 10px 0; }
+  .fpv-center .demo-badge { padding: 6px; }
+  .fpv-hud { font-size: 10px; letter-spacing: 0; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .fpv-camera { height: 42dvh; min-height: 150px; }
+  .stick-preview svg { width: min(100%, 90px); }
+}
+
+
+/* Compact HUD and expanded offline preview */
+.fpv-demo { margin: 12px auto; }
+.fpv-camera { height: clamp(200px, 59dvh, 760px); }
+.fpv-hud-actions { display: flex; align-items: center; gap: 12px; }
+.fpv-hud-actions .fpv-debug-button { padding: 7px 10px; font-size: 11px; letter-spacing: 0; }
+.fpv-diagnostics { top: 56px; }
+@media (max-width: 600px) {
+  .fpv-hud { flex-wrap: wrap; }
+  .fpv-hud-actions { gap: 8px; }
+  .fpv-camera { height: clamp(180px, 52dvh, 520px); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .fpv-camera { height: 48dvh; min-height: 150px; }
+}
+
+
+/* Translucent diagnostic overlay (offline presentation) */
+.fpv-diagnostics {
+  background: rgba(16, 17, 21, .68);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-color: rgba(150, 153, 165, .24);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .24);
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: #535660 transparent;
+}
+.fpv-diagnostics .panel {
+  background: rgba(26, 28, 34, .46);
+  border-color: rgba(150, 153, 165, .17);
+}
+.fpv-diagnostics .fpv-debug-button {
+  background: rgba(26, 28, 34, .55);
+}
+.fpv-diagnostics::-webkit-scrollbar { width: 6px; }
+.fpv-diagnostics::-webkit-scrollbar-track { background: transparent; }
+.fpv-diagnostics::-webkit-scrollbar-thumb { background: #535660; border-radius: 6px; }
+@supports not (backdrop-filter: blur(12px)) {
+  .fpv-diagnostics { background: rgba(16, 17, 21, .93); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fpv-diagnostics { background: var(--background); backdrop-filter: none; }
+  .fpv-diagnostics .panel { background: var(--surface); }
+}
+
+
+/* Lightweight diagnostic overlay */
+.fpv-diagnostics {
+  background: rgba(16, 17, 21, .30);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  border-color: rgba(150, 153, 165, .16);
+  box-shadow: none;
+}
+.fpv-diagnostics .panel {
+  background: rgba(26, 28, 34, .10);
+  border: 0;
+  border-radius: 0;
+  padding: 14px;
+}
+.fpv-diagnostics .panel + .panel {
+  border-top: 1px solid rgba(150, 153, 165, .16);
+}
+.fpv-diagnostics .log-entry,
+.fpv-diagnostics .validation-row {
+  border-color: rgba(150, 153, 165, .13);
+}
+.fpv-diagnostics .fpv-debug-button {
+  background: rgba(26, 28, 34, .25);
+}
+@supports not (backdrop-filter: blur(3px)) {
+  .fpv-diagnostics { background: rgba(16, 17, 21, .85); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fpv-diagnostics { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .fpv-diagnostics .panel { background: var(--surface); }
+}
+
+
+/* Fit the offline illustration into the available landscape viewport. */
+@media (orientation: landscape) and (max-height: 540px) {
+  #root { height: 100dvh; min-height: 0; }
+  .header { flex-shrink: 0; padding: 6px 3%; gap: 6px; }
+  .brand { gap: 2px; }
+  .brand span { font-size: 8px; letter-spacing: 2px; }
+  .brand strong { font-size: 18px; }
+  .header .demo-badge { padding: 4px 6px; font-size: 9px; }
+  .footer { display: none; }
+  .fpv-demo { flex: 1; min-height: 0; width: 96%; margin: 4px auto; }
+  .fpv-stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+  .fpv-camera { height: auto; min-height: 0; padding: 6px 10px; gap: 4px; }
+  .fpv-camera-empty { gap: 4px; padding: 0; font-size: 12px; }
+  .fpv-camera-empty svg { width: 24px; height: 24px; }
+  .fpv-camera-caption { font-size: 9px; }
+  .fpv-hud { flex-wrap: nowrap; font-size: 10px; }
+  .fpv-hud-actions .fpv-debug-button { padding: 4px 8px; }
+  .fpv-controls { padding: 4px 0; gap: 8px; }
+  .stick-preview { gap: 3px; }
+  .stick-preview svg { width: min(100%, 88px, 24dvh); }
+  .stick-preview figcaption, .fpv-center small { font-size: 10px; }
+  .fpv-diagnostics { top: 0; bottom: 0; max-height: none; }
+  .fpv-overlay-heading { position: sticky; top: 0; background: var(--background); z-index: 1; padding: 4px; }
+}
