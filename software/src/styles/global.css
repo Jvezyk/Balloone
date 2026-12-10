@@ -442,3 +442,69 @@ h1 {
   font: 12px/1.4 monospace;
 }
 .fpv-video-metrics strong { color: var(--gold); }
+
+
+/* Balloone / visual study 01 — ink, records and sticker graphics.
+   Presentation only: existing layout, hit areas and behavior are preserved. */
+:root {
+  --background: #171821;
+  --surface: #242632;
+  --border: #454858;
+  --text: #eeece5;
+  --muted: #b6b9ce;
+  --gold: #c8ff45;
+  --red: #ff829f;
+  --green: #c8ff45;
+  --blue: #91b3ff;
+  --radius: 8px;
+  --balloone-cobalt: #2854ef;
+  --balloone-lavender: #a478f5;
+  --balloone-acid: #c8ff45;
+  --balloone-ink: #171821;
+  --balloone-paper: #eeece5;
+}
+.header {
+  position: relative;
+  isolation: isolate;
+  background: var(--balloone-cobalt);
+  border-bottom-color: var(--balloone-ink);
+}
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20100%22%20fill%3D%22none%22%3E%3Cg%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate(27%205)%20rotate(-12%2033%2040)%22%3E%3Cpath%20d%3D%22M33%208C15%204%204%2020%208%2037c3%2016%2017%2029%2028%2029%2015-1%2027-17%2028-35C65%2015%2051%206%2033%208Z%22%20fill%3D%22%23a478f5%22%20stroke%3D%22%23171821%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M18%2025q1-10%2011-13M18%2032l1%204M36%2066l-5%206%2010%201-5-7m0%207c-12%2010%2017%2012%207%2021%22%20stroke%3D%22%23171821%22%20stroke-width%3D%222.5%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(105%2014)%20rotate(10%2030%2030)%22%3E%3Cpath%20d%3D%22M30%204C13%202%202%2016%204%2032c1%2017%2013%2029%2031%2027%2017-2%2027-15%2025-32C58%2012%2047%203%2030%204Z%22%20fill%3D%22%23c8ff45%22%20stroke%3D%22%23171821%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M17%2024l4-5%204%206m12-1%204-6%204%207M17%2037q13%2017%2029-2%22%20stroke%3D%22%23171821%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M24%2044l3-5m7%207%202-6%22%20stroke%3D%22%23171821%22%20stroke-width%3D%221.6%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(180%207)%20rotate(-13%2035%2035)%22%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%2231%22%20fill%3D%22%23171821%22%20stroke%3D%22%23eeeCE5%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%2225%22%20stroke%3D%22%2369697d%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%2221%22%20stroke%3D%22%2369697d%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%2216%22%20fill%3D%22%232854ef%22%20stroke%3D%22%23eeeCE5%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%223%22%20fill%3D%22%23eeeCE5%22%2F%3E%3Cpath%20d%3D%22M10%2026q4-12%2015-16M46%2060q10-3%2015-14%22%20stroke%3D%22%23eeeCE5%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23c8ff45%22%20stroke-width%3D%223%22%3E%3Cpath%20d%3D%22M273%2013l3%2013%2012%202-10%206%202%2013-9-9-11%205%205-12-8-9%2012%201Z%22%2F%3E%3Cpath%20d%3D%22M314%2058q-11-14%202-19%2012-4%209%208-4%2010-17%204-12-6-5-18%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M95%2075l8%206m-15-1%207%208M285%2065l8-3m-6%2012%2011-5%22%20stroke%3D%22%23a478f5%22%20stroke-width%3D%224%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") no-repeat center / auto 92%;
+}
+.brand span { color: var(--balloone-paper); letter-spacing: .18em; }
+.brand strong { color: var(--balloone-paper); font-weight: 900; letter-spacing: -.065em; text-transform: lowercase; }
+.brand b { color: var(--balloone-acid); }
+.header .demo-badge { background: var(--balloone-ink); color: var(--balloone-paper); border-color: var(--balloone-ink); }
+.fpv-camera { background: #111219; border-color: #666981; }
+.fpv-hud, .fpv-camera-caption { color: var(--balloone-paper); letter-spacing: .025em; }
+.fpv-video-metrics strong { color: var(--balloone-acid); }
+.fpv-debug-button { background: #292b39; border-color: #777b96; color: var(--balloone-paper); }
+.fpv-debug-button:focus-visible { outline-color: var(--balloone-acid); }
+.fpv-center > .fpv-debug-button { background: #eeece5; color: #171821; border-color: #eeece5; font-weight: 700; }
+.fpv-diagnostics {
+  background: #20212d;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: #777b96;
+  box-shadow: none;
+}
+.fpv-diagnostics .panel { background: transparent; }
+.stick-base { fill: #111219; stroke: #73768a; }
+.stick-axis { stroke: #a478f5; }
+.stick-knob { fill: #101117; stroke: #b6b9ce; }
+.stick-center { fill: #2854ef; }
+.stick-preview:last-child .stick-center { fill: #a478f5; }
+.stick-preview figcaption { color: var(--balloone-paper); font-weight: 700; }
+.footer { border-top-color: #454858; }
+@media (max-width: 700px), (max-height: 540px) {
+  .header::before { background-image: none; }
+}
+@media (forced-colors: active) {
+  .header::before { display: none; }
+}
