@@ -261,73 +261,11 @@ h1 {
   }
 }
 
-/* Offline demonstration dashboard */
-.dashboard-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-.session-clock {
-  display: grid;
-  gap: 8px;
-  padding: 16px 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.session-clock span {
-  color: var(--muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-.session-clock strong {
-  font-family: monospace;
-  font-size: 28px;
-  font-variant-numeric: tabular-nums;
-}
-.demo-layout > * { min-width: 0; }
-.camera-placeholder, .demo-placeholder {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 14px;
-  padding: 24px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
-  color: var(--muted);
-}
-.camera-placeholder { min-height: 240px; aspect-ratio: 16 / 9; }
-.camera-placeholder strong, .demo-placeholder strong { color: var(--text); }
-.camera-label {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-.demo-placeholder { min-height: 240px; height: auto; }
-.demo-placeholder p { margin: 0; line-height: 1.6; }
-@media (max-width: 700px) {
-  .dashboard-heading { align-items: stretch; flex-direction: column; gap: 16px; }
-  .camera-placeholder, .demo-placeholder { min-height: 180px; }
-}
-
-
 /* FPV-inspired offline presentation */
 .fpv-demo { width: min(1280px, 96%); margin: 20px auto; }
-.fpv-toolbar, .fpv-hud, .fpv-overlay-heading {
+.fpv-hud, .fpv-overlay-heading {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
-.fpv-toolbar { margin-bottom: 14px; }
-.fpv-toolbar h1 { margin: 4px 0; font-size: clamp(22px, 3vw, 32px); }
-.fpv-toolbar h1 small { font-size: .5em; color: var(--muted); font-weight: 400; }
 .fpv-debug-button {
   color: var(--text); background: var(--surface); border: 1px solid var(--border);
   border-radius: 6px; padding: 10px 14px; cursor: pointer; font: inherit;
@@ -371,7 +309,6 @@ h1 {
 .fpv-overlay-heading h2 { margin: 0; font-size: 16px; }
 @media (max-width: 600px) {
   .fpv-demo { margin: 12px auto; }
-  .fpv-toolbar .eyebrow { font-size: 9px; letter-spacing: 1px; }
   .fpv-controls { gap: 6px; padding: 10px 0; }
   .fpv-center .demo-badge { padding: 6px; }
   .fpv-hud { font-size: 10px; letter-spacing: 0; }
@@ -458,4 +395,30 @@ h1 {
 @media (prefers-reduced-transparency: reduce) {
   .fpv-diagnostics { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .fpv-diagnostics .panel { background: var(--surface); }
+}
+
+
+/* Fit the offline illustration into the available landscape viewport. */
+@media (orientation: landscape) and (max-height: 540px) {
+  #root { height: 100dvh; min-height: 0; }
+  .header { flex-shrink: 0; padding: 6px 3%; gap: 6px; }
+  .brand { gap: 2px; }
+  .brand span { font-size: 8px; letter-spacing: 2px; }
+  .brand strong { font-size: 18px; }
+  .header .demo-badge { padding: 4px 6px; font-size: 9px; }
+  .footer { display: none; }
+  .fpv-demo { flex: 1; min-height: 0; width: 96%; margin: 4px auto; }
+  .fpv-stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+  .fpv-camera { height: auto; min-height: 0; padding: 6px 10px; gap: 4px; }
+  .fpv-camera-empty { gap: 4px; padding: 0; font-size: 12px; }
+  .fpv-camera-empty svg { width: 24px; height: 24px; }
+  .fpv-camera-caption { font-size: 9px; }
+  .fpv-hud { flex-wrap: nowrap; font-size: 10px; }
+  .fpv-hud-actions .fpv-debug-button { padding: 4px 8px; }
+  .fpv-controls { padding: 4px 0; gap: 8px; }
+  .stick-preview { gap: 3px; }
+  .stick-preview svg { width: min(100%, 88px, 24dvh); }
+  .stick-preview figcaption, .fpv-center small { font-size: 10px; }
+  .fpv-diagnostics { top: 0; bottom: 0; max-height: none; }
+  .fpv-overlay-heading { position: sticky; top: 0; background: var(--background); z-index: 1; padding: 4px; }
 }
