@@ -119,7 +119,7 @@ export function Dashboard() {
               setEnabled(v => !v)
             }}>{enabled ? 'Parar' : live ? 'Ativar carrinho' : 'Testar controles'}</button>
             <small>{status}</small>
-          </div>}
+          </div>
           <JoystickPreview label="Direção" value={axes[1]} change={v => axis(1, v)} />
         </section>
         <section id="fpv-diagnostics" className="fpv-diagnostics" hidden={!showDiagnostics} aria-label="Diagnóstico demonstrativo">
