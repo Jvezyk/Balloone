@@ -1,6 +1,7 @@
 #include "drive/controller.h"
 #include <Arduino.h>
 #include <WiFi.h>
+#include <WebServer.h>
 #include <Preferences.h>
 #include <esp_camera.h>
 #include <esp_http_server.h>
@@ -12,6 +13,7 @@ portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 constexpr int pins[] = {13, 14, 32, 33};
 constexpr int channels[] = {4, 5, 6, 7}; // Separate timers from camera XCLK.
 bool cameraReady;
+WebServer video(82);
 
 void wheels(int left, int right) {
     const int duty[] = {left, -left, right, -right};
@@ -68,6 +70,39 @@ esp_err_t frame(httpd_req_t* req) {
     return status;
 }
 
+// The video connection runs on the Arduino loop task. The command and snapshot
+// servers keep their own tasks even while a viewer is receiving frames.
+void streamVideo() {
+    if (!cameraReady) {
+        video.send(503, "text/plain", "camera unavailable");
+        return;
+    }
+    WiFiClient viewer = video.client();
+    viewer.setNoDelay(true);
+    const char response[] = "HTTP/1.1 200 OK\r\n"
+        "Content-Type: multipart/x-mixed-replace; boundary=balloone\r\n"
+        "Cache-Control: no-store\r\nConnection: close\r\n\r\n";
+    if (viewer.print(response) == sizeof(response) - 1) {
+        while (viewer.connected()) {
+            const uint32_t started = millis();
+            camera_fb_t* fb = esp_camera_fb_get();
+            if (!fb) break;
+            char header[96];
+            const int n = snprintf(header, sizeof header,
+                "--balloone\r\nContent-Type: image/jpeg\r\nContent-Length: %u\r\n\r\n",
+                static_cast<unsigned>(fb->len));
+            const bool sent = viewer.write(reinterpret_cast<const uint8_t*>(header), n) == static_cast<size_t>(n)
+                && viewer.write(fb->buf, fb->len) == fb->len
+                && viewer.print("\r\n") == 2;
+            esp_camera_fb_return(fb);
+            if (!sent) break;
+            const uint32_t elapsed = millis() - started;
+            delay(elapsed < 84 ? 84 - elapsed : 1);
+        }
+    }
+    viewer.stop();
+}
+
 bool getWifiPassword(char (&password)[64]) {
     Preferences prefs;
     if (!prefs.begin("balloone-wifi", false)) return false;
@@ -97,7 +132,9 @@ bool initCamera() {
     c.frame_size = hasPsram ? FRAMESIZE_QVGA : FRAMESIZE_QQVGA;
     Serial.printf("Camera: PSRAM livre %u bytes, buffer %s\n",
                   static_cast<unsigned>(ESP.getFreePsram()), hasPsram ? "PSRAM 320x240" : "DRAM 160x120");
-    c.jpeg_quality = 14; c.fb_count = 1;
+    c.jpeg_quality = 16;
+    c.fb_count = hasPsram ? 2 : 1;
+    c.grab_mode = hasPsram ? CAMERA_GRAB_LATEST : CAMERA_GRAB_WHEN_EMPTY;
     const esp_err_t result = esp_camera_init(&c);
     if (result != ESP_OK) Serial.printf("Camera: init falhou (%s)\n", esp_err_to_name(result));
     return result == ESP_OK;
@@ -153,7 +190,9 @@ void setup() {
     }
     if (!WiFi.softAP("Balloone", password, 1, false, 1)) return;
     Serial.printf("Wi-Fi Balloone / senha %s / IP %s\n", password, WiFi.softAPIP().toString().c_str());
+    video.on("/stream", HTTP_GET, streamVideo);
+    video.begin();
     Serial.printf("Camera %d / comandos %d / imagens %d\n", cameraReady,
                   serve(80, "/drive", HTTP_POST, command), serve(81, "/frame", HTTP_GET, frame));
 }
-void loop() { delay(1000); }
+void loop() { video.handleClient(); delay(2); }
