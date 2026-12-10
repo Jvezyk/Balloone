@@ -1,6 +1,7 @@
 #include "drive/controller.h"
 #include <Arduino.h>
 #include <WiFi.h>
+#include <Preferences.h>
 #include <esp_camera.h>
 #include <esp_http_server.h>
 #include "panel_assets.h"
@@ -67,6 +68,17 @@ esp_err_t frame(httpd_req_t* req) {
     return status;
 }
 
+bool getWifiPassword(char (&password)[17]) {
+    Preferences prefs;
+    if (!prefs.begin("balloone-wifi", false)) return false;
+    if (prefs.isKey("password")) {
+        return prefs.getString("password", password, sizeof password) > 0
+            && strlen(password) == 16;
+    }
+    snprintf(password, sizeof password, "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
+    return prefs.putString("password", password) == 16;
+}
+
 bool initCamera() {
     camera_config_t c{};
     c.pin_pwdn = -1; c.pin_reset = -1; c.pin_xclk = 21;
@@ -129,8 +141,11 @@ void setup() {
     if (xTaskCreate(motorTask, "motor", 3072, nullptr, 2, nullptr) != pdPASS) return;
     cameraReady = initCamera();
     WiFi.mode(WIFI_AP);
-    char password[17];
-    snprintf(password, sizeof password, "%08lx%08lx", (unsigned long)esp_random(), (unsigned long)esp_random());
+    char password[17]{};
+    if (!getWifiPassword(password)) {
+        Serial.println("Wi-Fi: falha ao acessar a senha salva.");
+        return;
+    }
     if (!WiFi.softAP("Balloone", password, 1, false, 1)) return;
     Serial.printf("Wi-Fi Balloone / senha %s / IP %s\n", password, WiFi.softAPIP().toString().c_str());
     Serial.printf("Camera %d / comandos %d / imagens %d\n", cameraReady,
