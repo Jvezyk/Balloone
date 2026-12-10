@@ -16,9 +16,31 @@ constexpr int channels[] = {4, 5, 6, 7}; // Separate timers from camera XCLK.
 bool cameraReady;
 WebServer video(82);
 struct VideoStats {
-    uint32_t fps, captureMs, sendMs, gapMs, updatedAt;
+    uint32_t fps, captureMs, sendMs, gapMs, updatedAt, jpegBytes;
 };
 VideoStats videoStats{};
+int apChannel = 1;
+
+int chooseChannel() {
+    constexpr int channelsToTry[] = {1, 6, 11};
+    int scores[3]{};
+    const int count = WiFi.scanNetworks(false, true, false, 120);
+    for (int i = 0; i < count && i < 256; ++i) {
+        const int neighbor = WiFi.channel(i);
+        const int strength = WiFi.RSSI(i) + 100;
+        if (neighbor < 1 || strength <= 0) continue;
+        for (int j = 0; j < 3; ++j) {
+            const int overlap = 5 - abs(neighbor - channelsToTry[j]);
+            if (overlap > 0) scores[j] += overlap * strength * strength;
+        }
+    }
+    WiFi.scanDelete();
+    int best = 0;
+    for (int j = 1; j < 3; ++j) {
+        if (scores[j] < scores[best]) best = j;
+    }
+    return channelsToTry[best];
+}
 
 void wheels(int left, int right) {
     const int duty[] = {left, -left, right, -right};
@@ -60,11 +82,11 @@ esp_err_t command(httpd_req_t* req) {
     const auto stats = videoStats;
     portEXIT_CRITICAL(&lock);
     if (!valid) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "invalid axes");
-    char result[176];
+    char result[224];
     snprintf(result, sizeof result,
-             "{\"left\":%d,\"right\":%d,\"fps\":%u,\"captureMs\":%u,\"sendMs\":%u,\"gapMs\":%u}",
+             "{\"left\":%d,\"right\":%d,\"fps\":%u,\"captureMs\":%u,\"sendMs\":%u,\"gapMs\":%u,\"jpegBytes\":%u,\"channel\":%d}",
              value.left, value.right, millis() - stats.updatedAt < 4000 ? stats.fps : 0,
-             stats.captureMs, stats.sendMs, stats.gapMs);
+             stats.captureMs, stats.sendMs, stats.gapMs, stats.jpegBytes, apChannel);
     httpd_resp_set_type(req, "application/json");
     return httpd_resp_sendstr(req, result);
 }
@@ -93,6 +115,7 @@ void streamVideo() {
         "Content-Type: multipart/x-mixed-replace; boundary=balloone\r\n"
         "Cache-Control: no-store\r\nConnection: close\r\n\r\n";
     uint32_t startWindow = millis(), lastFrame = startWindow;
+    uint32_t jpegTotal = 0;
     uint32_t frames = 0, captureTotal = 0, sendTotal = 0, maxGap = 0;
     uint8_t* packet = nullptr;
     size_t capacity = 0;
@@ -128,6 +151,7 @@ void streamVideo() {
                     && viewer.write(fb->buf, fb->len) == fb->len
                     && viewer.print(boundary) == sizeof(boundary) - 1;
             }
+            if (sent) jpegTotal += fb->len;
             esp_camera_fb_return(fb);
             if (!sent) break;
             const uint32_t now = millis();
@@ -141,10 +165,10 @@ void streamVideo() {
             if (windowMs >= 2000) {
                 portENTER_CRITICAL(&lock);
                 videoStats = {(frames * 1000 + windowMs / 2) / windowMs,
-                              captureTotal / frames, sendTotal / frames, maxGap, now};
+                              captureTotal / frames, sendTotal / frames, maxGap, now, jpegTotal / frames};
                 portEXIT_CRITICAL(&lock);
                 startWindow = now;
-                frames = captureTotal = sendTotal = maxGap = 0;
+                jpegTotal = frames = captureTotal = sendTotal = maxGap = 0;
             }
             const uint32_t elapsed = now - started;
             delay(elapsed < framePeriodMs ? framePeriodMs - elapsed : 1);
@@ -236,13 +260,14 @@ void setup() {
     }
     if (xTaskCreate(motorTask, "motor", 3072, nullptr, 2, nullptr) != pdPASS) return;
     cameraReady = initCamera();
+    if (WiFi.mode(WIFI_STA)) apChannel = chooseChannel();
     WiFi.mode(WIFI_AP);
     char password[64]{};
     if (!getWifiPassword(password)) {
         Serial.println("Wi-Fi: falha ao acessar a senha salva.");
         return;
     }
-    if (!WiFi.softAP("Balloone", password, 1, false, 1)) return;
+    if (!WiFi.softAP("Balloone", password, apChannel, false, 1)) return;
     Serial.printf("Wi-Fi Balloone / senha %s / IP %s\n", password, WiFi.softAPIP().toString().c_str());
     video.on("/stream", HTTP_GET, streamVideo);
     video.begin();
