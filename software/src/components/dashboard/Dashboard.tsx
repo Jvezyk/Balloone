@@ -117,7 +117,7 @@ export function Dashboard() {
         setReady(true)
         if (live) setVideoStats(output.fps > 0
           ? `${output.fps} FPS na ESP · captura ${output.captureMs} ms · envio ${output.sendMs} ms · maior intervalo ${output.gapMs} ms`
-          : '')
+          : output.fps === 0 ? 'aguardando amostra de vídeo' : 'firmware sem medição de FPS')
         setStatus(`Esq. ${output.left}% · Dir. ${output.right}%`)
         const now = performance.now()
         lastResponseMs = Math.round(now - started)
@@ -171,6 +171,12 @@ export function Dashboard() {
     <main className="dashboard fpv-demo">
       <div className="fpv-stage">
         <section className="fpv-camera" aria-label="Prévia da câmera">
+          {live && <div className="fpv-video-metrics">
+            <strong>FPS da câmera</strong>
+            <span>{cameraPaused ? 'câmera pausada' : cameraError ? 'vídeo desconectado'
+              : paused ? 'controles pausados' : !ready ? 'aguardando resposta da ESP32'
+              : videoStats || 'aguardando amostra de vídeo'}</span>
+          </div>}
           <div className="fpv-hud">
             <span>CAM 01 · {live ? (cameraPaused ? 'PAUSADA' : cameraError ? 'SEM IMAGEM' : 'ESP32') : 'OFFLINE'}</span>
             <div className="fpv-hud-actions">
@@ -185,7 +191,7 @@ export function Dashboard() {
             </div>
           </div>
           {showVideo && <img alt="Câmera frontal do Balloone" src={`${streamPath}?v=${videoAttempt}`}
-            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            style={{ width: '100%', flex: '1 1 0', minHeight: 0, objectFit: 'contain' }}
             onLoad={() => setCameraError(false)} onError={reconnectVideo} />}
           {(!live || (!cameraPaused && cameraError)) && <div className="fpv-camera-empty">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
@@ -195,7 +201,7 @@ export function Dashboard() {
             <strong>Sem transmissão disponível</strong>
             <small>{live ? 'Aguardando a OV2640' : 'Bancada sem câmera conectada'}</small>
           </div>}
-          <div className="fpv-camera-caption">{showVideo && !cameraError && videoStats ? videoStats : live ? 'CÂMERA FRONTAL' : 'BANCADA LOCAL'}</div>
+          <div className="fpv-camera-caption">{live ? 'CÂMERA FRONTAL' : 'BANCADA LOCAL'}</div>
         </section>
         <section className="fpv-controls" aria-label="Controles de movimento e direção">
           <JoystickPreview key={String(ready) + "mov"} label="Movimento" vertical value={axes[0]} change={v => axis(0, v)} />
