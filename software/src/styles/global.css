@@ -469,14 +469,7 @@ h1 {
   background: var(--balloone-cobalt);
   border-bottom-color: var(--balloone-ink);
 }
-.header::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20100%22%20fill%3D%22none%22%3E%3Cg%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate(27%205)%20rotate(-12%2033%2040)%22%3E%3Cpath%20d%3D%22M33%208C15%204%204%2020%208%2037c3%2016%2017%2029%2028%2029%2015-1%2027-17%2028-35C65%2015%2051%206%2033%208Z%22%20fill%3D%22%23a478f5%22%20stroke%3D%22%23171821%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M18%2025q1-10%2011-13M18%2032l1%204M36%2066l-5%206%2010%201-5-7m0%207c-12%2010%2017%2012%207%2021%22%20stroke%3D%22%23171821%22%20stroke-width%3D%222.5%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(105%2014)%20rotate(10%2030%2030)%22%3E%3Cpath%20d%3D%22M30%204C13%202%202%2016%204%2032c1%2017%2013%2029%2031%2027%2017-2%2027-15%2025-32C58%2012%2047%203%2030%204Z%22%20fill%3D%22%23c8ff45%22%20stroke%3D%22%23171821%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M17%2024l4-5%204%206m12-1%204-6%204%207M17%2037q13%2017%2029-2%22%20stroke%3D%22%23171821%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M24%2044l3-5m7%207%202-6%22%20stroke%3D%22%23171821%22%20stroke-width%3D%221.6%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(180%207)%20rotate(-13%2035%2035)%22%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%2231%22%20fill%3D%22%23171821%22%20stroke%3D%22%23eeeCE5%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%2225%22%20stroke%3D%22%2369697d%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%2221%22%20stroke%3D%22%2369697d%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%2216%22%20fill%3D%22%232854ef%22%20stroke%3D%22%23eeeCE5%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2235%22%20r%3D%223%22%20fill%3D%22%23eeeCE5%22%2F%3E%3Cpath%20d%3D%22M10%2026q4-12%2015-16M46%2060q10-3%2015-14%22%20stroke%3D%22%23eeeCE5%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23c8ff45%22%20stroke-width%3D%223%22%3E%3Cpath%20d%3D%22M273%2013l3%2013%2012%202-10%206%202%2013-9-9-11%205%205-12-8-9%2012%201Z%22%2F%3E%3Cpath%20d%3D%22M314%2058q-11-14%202-19%2012-4%209%208-4%2010-17%204-12-6-5-18%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M95%2075l8%206m-15-1%207%208M285%2065l8-3m-6%2012%2011-5%22%20stroke%3D%22%23a478f5%22%20stroke-width%3D%224%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") no-repeat center / auto 92%;
-}
+
 .brand span { color: var(--balloone-paper); letter-spacing: .18em; }
 .brand strong { color: var(--balloone-paper); font-weight: 900; letter-spacing: -.065em; text-transform: lowercase; }
 .brand b { color: var(--balloone-acid); }
@@ -502,9 +495,47 @@ h1 {
 .stick-preview:last-child .stick-center { fill: #a478f5; }
 .stick-preview figcaption { color: var(--balloone-paper); font-weight: 700; }
 .footer { border-top-color: #454858; }
-@media (max-width: 700px), (max-height: 540px) {
-  .header::before { background-image: none; }
+
+
+
+/* Visual study 02 — scattered ink stickers.
+   Art is painted behind the interface, never over the video or interactive elements. */
+.header {
+  padding: 8px 4%;
+  background: var(--background);
+  border-bottom: 2px solid var(--balloone-cobalt);
+}
+.header .brand { gap: 2px; }
+.header .brand span { font-size: 9px; }
+.header .brand strong { font-size: 24px; }
+.header .demo-badge { padding: 5px 9px; }
+:root {
+  --art-balloon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M47%208C24%205%2013%2025%2017%2044c4%2019%2019%2031%2031%2031%2018-2%2030-21%2030-41C76%2017%2066%208%2047%208Z%22%20fill%3D%22%232854ef%22%20stroke%3D%22%23a478f5%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M28%2031q0-12%2012-16M28%2037l2%206M47%2075l-6%207%2012%201-6-8m0%208c-17%209%2016%2010%206%2015%22%20stroke%3D%22%23eeece5%22%20stroke-width%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M60%2054l-8%2010m12-6-8%209%22%20stroke%3D%22%23171821%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E");
+  --art-smile: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M48%2013C24%2011%2011%2030%2014%2053c3%2024%2023%2036%2044%2031%2023-4%2033-23%2028-44C82%2024%2068%2014%2048%2013Z%22%20fill%3D%22%23c8ff45%22%20stroke%3D%22%23171821%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M27%2041l7-9%206%209m15-1%207-10%207%2010M27%2057q17%2025%2045-5M40%2067l4-8m7%2010%204-9%22%20stroke%3D%22%23171821%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M77%2011l7-6m1%2012%208-2%22%20stroke%3D%22%23a478f5%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E");
+  --art-star: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M46%209l7%2029%2031-4-23%2021%2013%2029-28-15-23%2020%207-32L8%2040l32-4Z%22%20stroke%3D%22%23a478f5%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M17%2017l8%208M79%2074l8%207m-3-19%2012%202%22%20stroke%3D%22%23c8ff45%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E");
+  --art-cassette: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22rotate(-12%2050%2050)%22%3E%3Cpath%20d%3D%22M12%2026Q49%2022%2087%2027l2%2048Q48%2079%2011%2074Z%22%20fill%3D%22%23a478f5%22%20stroke%3D%22%23171821%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M23%2038h54v21H23Z%22%20fill%3D%22%23171821%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2248%22%20r%3D%227%22%20stroke%3D%22%23eeece5%22%20stroke-width%3D%222%22%2F%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%2248%22%20r%3D%227%22%20stroke%3D%22%23eeece5%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M42%2048h15M35%2073l5-9h20l5%209%22%20stroke%3D%22%23eeece5%22%20stroke-width%3D%222%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M12%2010l9%205m-13%203%209%204%22%20stroke%3D%22%232854ef%22%20stroke-width%3D%224%22%2F%3E%3C%2Fsvg%3E");
+  --art-scribble: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2069q7-41%2035-43c21-1%2012%2024-4%2023-23-3-5-32%2014-27%2031%207%202%2046-22%2037m27-1%2026-16M67%2070l16-5%22%20stroke%3D%22%23a478f5%22%20stroke-width%3D%224%22%2F%3E%3C%2Fsvg%3E");
+  --art-note: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M44%2069V23l32-8v45M44%2029l32-8%22%20stroke%3D%22%23c8ff45%22%20stroke-width%3D%225%22%2F%3E%3Cellipse%20cx%3D%2231%22%20cy%3D%2270%22%20rx%3D%2213%22%20ry%3D%228%22%20fill%3D%22%23c8ff45%22%20transform%3D%22rotate(-18%2031%2070)%22%2F%3E%3Cellipse%20cx%3D%2263%22%20cy%3D%2261%22%20rx%3D%2213%22%20ry%3D%228%22%20fill%3D%22%23c8ff45%22%20transform%3D%22rotate(-18%2063%2061)%22%2F%3E%3Cpath%20d%3D%22M17%2024l8%206m-10%206%209%202%22%20stroke%3D%22%232854ef%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E");
+}
+/* Keep decorative illustrations in the outer gutters on roomy screens. */
+@media (min-width: 1440px) and (min-height: 650px) {
+  body {
+    background-image: var(--art-balloon), var(--art-star), var(--art-smile), var(--art-cassette), var(--art-scribble), var(--art-note);
+    background-position: left 2.5% top 15%, right 2.5% top 18%, left 2% top 65%, right 2% top 72%, left 2.5% top 42%, right 2.5% top 43%;
+    background-size: clamp(42px, calc((100vw - 1280px) * .38), 94px), clamp(38px, calc((100vw - 1280px) * .32), 76px), clamp(42px, calc((100vw - 1280px) * .36), 86px), clamp(42px, calc((100vw - 1280px) * .36), 86px), 42px, 42px;
+    background-repeat: no-repeat;
+  }
+}
+.footer {
+  background-image: var(--art-scribble);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 34px 34px;
+}
+@media (max-width: 700px) {
+  .header .brand strong { font-size: 20px; }
+  .footer { background-image: none; }
 }
 @media (forced-colors: active) {
-  .header::before { display: none; }
+  body, .footer { background-image: none; }
 }
