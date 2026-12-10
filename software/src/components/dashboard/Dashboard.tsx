@@ -49,6 +49,8 @@ export function Dashboard() {
     if (!enabled) return
     let closed = false
     let next = 0
+    let pending: AbortController | undefined
+    let acknowledged = false
     function stop() {
       closed = true
       input.current = [0, 0]
@@ -71,24 +73,35 @@ export function Dashboard() {
       if (!closed && pressed.current.delete(e.key.toLowerCase())) refreshAxes()
     }
     async function send() {
-      const [throttle, steering] = input.current
+      const [throttle, steering] = acknowledged ? input.current : [0, 0]
+      const request = new AbortController()
+      pending = request
+      const timer = window.setTimeout(() => request.abort(), live && acknowledged ? 1000 : 4000)
       try {
         const r = await fetch(`/drive?throttle=${throttle}&steering=${steering}`, {
-          method: 'POST', signal: AbortSignal.timeout(live ? 1000 : 4000),
+          method: 'POST', body: '', credentials: 'omit', referrerPolicy: 'no-referrer', signal: request.signal,
         })
         if (!r.ok) {
-          const detail = !live && await r.json().catch(() => null)
-          throw new Error(detail?.error || 'Sem resposta do firmware')
+          const detail = live ? null : await r.json().catch(() => null)
+          throw new Error(detail?.error || `Comando recusado pela ESP32 (HTTP ${r.status}).`)
         }
-        const output = await r.json()
+        const output = await r.json().catch(() => null)
+        if (!Number.isInteger(output?.left) || !Number.isInteger(output?.right)) {
+          throw new Error('A resposta de /drive não contém os comandos das rodas.')
+        }
+        acknowledged = true
         if (closed) return
         setStatus(`Esq. ${output.left}% · Dir. ${output.right}%`)
         next = window.setTimeout(send, 80)
       } catch (error) {
         if (!closed) {
           stop()
-          setStatus(error instanceof Error && error.name === 'Error' ? error.message : 'Sem resposta do firmware')
+          setStatus(request.signal.aborted ? 'Tempo esgotado ao enviar o comando.'
+            : error instanceof TypeError ? 'Falha de conexão ao enviar o comando.'
+            : error instanceof Error ? error.message : 'Falha ao enviar o comando.')
         }
+      } finally {
+        clearTimeout(timer)
       }
     }
     void send()
@@ -104,6 +117,7 @@ export function Dashboard() {
       pointerAxes.current = [0, 0]
       window.removeEventListener('keydown', keyDown)
       window.removeEventListener('keyup', keyUp)
+      pending?.abort()
       clearTimeout(next)
       window.removeEventListener('blur', stop)
       document.removeEventListener('visibilitychange', visibility)
@@ -159,8 +173,9 @@ export function Dashboard() {
               setStatus('Parado')
               setEnabled(v => !v)
             }}>{enabled ? 'Parar' : live ? 'Ativar carrinho' : 'Testar controles'}</button>
-            <small>{status}</small>
-            <small>W/S · frente e ré<br />A/D · esquerda e direita<br />Esc · parar</small>
+            <small role="status">{status}</small>
+            <small className="touch-hint">Arraste os dois controles. Solte para parar.</small>
+            <small className="keyboard-hint">W/S · frente e ré<br />A/D · esquerda e direita<br />Esc · parar</small>
           </div>
           <JoystickPreview key={String(enabled) + "dir"} label="Direção" value={axes[1]} change={v => axis(1, v)} />
         </section>
