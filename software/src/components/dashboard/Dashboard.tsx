@@ -1,25 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ActivityLog } from './ActivityLog'
 import { StatusPanel } from './StatusPanel'
+import { JoystickPreview } from './JoystickPreview'
 
 function formatElapsed(seconds: number) {
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(value => String(value).padStart(2, '0')).join(':')
-}
-
-function JoystickPreview({ label }: { label: string }) {
-  return (
-    <figure className="stick-preview">
-      <svg viewBox="0 0 160 160" aria-hidden="true">
-        <circle cx="80" cy="80" r="74" className="stick-base" />
-        <circle cx="80" cy="80" r="53" className="stick-ring" />
-        <path d="M80 6V154M6 80H154" className="stick-axis" />
-        <circle cx="80" cy="80" r="30" className="stick-knob" />
-        <circle cx="80" cy="80" r="21" className="stick-center" />
-      </svg>
-      <figcaption>{label} · Prévia visual</figcaption>
-    </figure>
-  )
 }
 
 export function Dashboard() {
