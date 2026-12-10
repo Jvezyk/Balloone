@@ -36,7 +36,15 @@ export function JoystickPreview({ label, vertical = false, value, change }: Prop
         </g>
         <g transform={`translate(${vertical ? 0 : value * 0.44} ${vertical ? -value * 0.44 : 0})`}>
         <circle cx="80" cy="80" r="30" className="stick-knob" />
-        <circle cx="80" cy="80" r="21" className="stick-center" />
+        {/* Decorative record grooves; input geometry and handlers stay unchanged. */}
+        <g pointerEvents="none" aria-hidden="true">
+          {[28, 25, 22].map(radius => (
+            <circle key={radius} cx="80" cy="80" r={radius} fill="none" stroke="#77798a" strokeWidth=".55" />
+          ))}
+          <circle cx="80" cy="80" r="17" className="stick-center" />
+          <path d="M69 75 Q76 70 83 73 M73 89 Q81 85 90 88" stroke="#eeece5" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+          <circle cx="80" cy="80" r="2.5" fill="#171821" />
+        </g>
       </g>
       </svg>
       <figcaption>{label} · {value}%</figcaption>
