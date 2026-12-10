@@ -45,15 +45,21 @@ export function Dashboard() {
       const [throttle, steering] = input.current
       try {
         const r = await fetch(`/drive?throttle=${throttle}&steering=${steering}`, {
-          method: 'POST', signal: AbortSignal.timeout(1000),
+          method: 'POST', signal: AbortSignal.timeout(live ? 1000 : 4000),
         })
-        if (!r.ok) throw new Error()
+        if (!r.ok) {
+          const detail = !live && await r.json().catch(() => null)
+          throw new Error(detail?.error || 'Sem resposta do firmware')
+        }
         const output = await r.json()
         if (closed) return
         setStatus(`Esq. ${output.left}% · Dir. ${output.right}%`)
         next = window.setTimeout(send, 80)
-      } catch {
-        if (!closed) { stop(); setStatus('Sem resposta do firmware') }
+      } catch (error) {
+        if (!closed) {
+          stop()
+          setStatus(error instanceof Error && error.name === 'Error' ? error.message : 'Sem resposta do firmware')
+        }
       }
     }
     void send()
@@ -68,7 +74,7 @@ export function Dashboard() {
       document.removeEventListener('visibilitychange', visibility)
       void fetch('/drive?throttle=0&steering=0', { method: 'POST', keepalive: true }).catch(() => {})
     }
-  }, [enabled])
+  }, [enabled, live])
 
   function nextFrame(failed: boolean) {
     setCameraError(failed)
