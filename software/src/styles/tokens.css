@@ -1,0 +1,15 @@
+:root {
+  --background: #101115;
+  --surface: #1a1c22;
+  --border: #30323a;
+
+  --text: #f1f1f3;
+  --muted: #9699a5;
+
+  --gold: #d6ac66;
+  --red: #c94949;
+  --green: #81bc9a;
+  --blue: #82b3e9;
+
+  --radius: 8px;
+}

@@ -1,0 +1,73 @@
+.log-toolbar {
+  margin-bottom: 12px;
+}
+
+.log-filters,
+.log-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-button,
+.log-actions button {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: 150ms ease;
+}
+
+.filter-button:hover,
+.log-actions button:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.filter-button.active {
+  background: rgba(214, 172, 102, 0.1);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.filter-button:focus-visible,
+.log-actions button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.log-actions button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.activity-log {
+  min-height: 220px;
+}
+
+.log-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.log-footer > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--muted);
+  padding: 48px 12px;
+  font-size: 13px;
+}
