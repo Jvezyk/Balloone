@@ -3,6 +3,7 @@
 #include <WiFi.h>
 #include <esp_camera.h>
 #include <esp_http_server.h>
+#include "panel_assets.h"
 
 namespace {
 drive::Controller car;
@@ -86,14 +87,33 @@ bool initCamera() {
     return result == ESP_OK;
 }
 
+esp_err_t page(httpd_req_t* req) {
+    const size_t pathLength = strcspn(req->uri, "?");
+    for (const auto& asset : panel::assets) {
+        if (strlen(asset.path) != pathLength || strncmp(req->uri, asset.path, pathLength) != 0) continue;
+        httpd_resp_set_type(req, asset.mime);
+        httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+        return httpd_resp_send(req, reinterpret_cast<const char*>(asset.data), asset.size);
+    }
+    return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "not found");
+}
+
 bool serve(int port, const char* path, httpd_method_t method, esp_err_t (*handler)(httpd_req_t*)) {
     httpd_handle_t server = nullptr;
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+    config.uri_match_fn = httpd_uri_match_wildcard;
     config.server_port = port;
     config.ctrl_port += port - 80;
     httpd_uri_t route{};
     route.uri = path; route.method = method; route.handler = handler;
-    return httpd_start(&server, &config) == ESP_OK && httpd_register_uri_handler(server, &route) == ESP_OK;
+    if (httpd_start(&server, &config) != ESP_OK || httpd_register_uri_handler(server, &route) != ESP_OK) return false;
+    if (port == 80) {
+        httpd_uri_t ui{};
+        ui.uri = "/*"; ui.method = HTTP_GET; ui.handler = page;
+        return httpd_register_uri_handler(server, &ui) == ESP_OK;
+    }
+    return true;
 }
 }
 
