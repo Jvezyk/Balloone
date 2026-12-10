@@ -23,6 +23,7 @@ export default defineConfig({
   server: {
     proxy: hardware ? {
       '/drive': 'http://192.168.4.1',
+      '/stream': 'http://192.168.4.1:82',
       '/frame': 'http://192.168.4.1:81',
     } : {},
   },
