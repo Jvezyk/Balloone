@@ -47,3 +47,15 @@ O ambiente atual é destinado exclusivamente à execução local e à validaçã
 - Issue #8 — F01: Organização do firmware.
 - Issue #22 — F03: Base versionada do firmware.
 - Issue #23 — F04: Diagnóstico local isolado.
+
+## Revisão de diagnóstico nativo — 10/12/2026
+
+A execução anterior com cinco testes foi confirmada pelo desenvolvedor. A revisão amplia a suíte para dez testes, cobrindo mensagens completas, ordem, separação de stdout e stderr, mensagens vazias e caracteres especiais.
+
+Após compilar o ambiente nativo, execute:
+
+```powershell
+python test/test_logger.py
+```
+
+A suíte revisada permanece pendente de execução local. O resultado esperado é dez testes aprovados; não constitui evidência de validação embarcada ou física.
