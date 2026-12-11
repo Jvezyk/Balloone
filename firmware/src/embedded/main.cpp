@@ -109,7 +109,7 @@ void streamVideo() {
         video.send(503, "text/plain", "camera unavailable");
         return;
     }
-    constexpr uint32_t framePeriodMs = 33; // Target approximately 30 frames per second.
+    constexpr uint32_t framePeriodMs = 100; // Conservative video rate during stability validation.
     WiFiClient viewer = video.client();
     viewer.setNoDelay(true);
     const char response[] = "HTTP/1.1 200 OK\r\n"
@@ -253,16 +253,16 @@ bool initCamera() {
     c.pin_d0 = 4; c.pin_d1 = 5; c.pin_d2 = 18; c.pin_d3 = 19;
     c.pin_d4 = 36; c.pin_d5 = 39; c.pin_d6 = 34; c.pin_d7 = 35;
     c.pin_vsync = 25; c.pin_href = 23; c.pin_pclk = 22;
-    c.xclk_freq_hz = 20000000; c.ledc_timer = LEDC_TIMER_0; c.ledc_channel = LEDC_CHANNEL_0;
+    c.xclk_freq_hz = 8000000; c.ledc_timer = LEDC_TIMER_0; c.ledc_channel = LEDC_CHANNEL_0;
     const bool hasPsram = psramFound();
     c.pixel_format = PIXFORMAT_JPEG;
     c.fb_location = hasPsram ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
-    c.frame_size = hasPsram ? FRAMESIZE_QVGA : FRAMESIZE_QQVGA;
+    c.frame_size = hasPsram ? FRAMESIZE_CIF : FRAMESIZE_QQVGA;
     Serial.printf("Camera: PSRAM livre %u bytes, buffer %s\n",
-                  static_cast<unsigned>(ESP.getFreePsram()), hasPsram ? "PSRAM 320x240" : "DRAM 160x120");
-    c.jpeg_quality = 16;
-    c.fb_count = hasPsram ? 2 : 1;
-    c.grab_mode = hasPsram ? CAMERA_GRAB_LATEST : CAMERA_GRAB_WHEN_EMPTY;
+                  static_cast<unsigned>(ESP.getFreePsram()), hasPsram ? "PSRAM CIF 400x296" : "DRAM 160x120");
+    c.jpeg_quality = 12;
+    c.fb_count = 1;
+    c.grab_mode = CAMERA_GRAB_WHEN_EMPTY;
     const esp_err_t result = esp_camera_init(&c);
     if (result != ESP_OK) Serial.printf("Camera: init falhou (%s)\n", esp_err_to_name(result));
     return result == ESP_OK;
@@ -310,7 +310,7 @@ void setup() {
     }
     if (xTaskCreate(motorTask, "motor", 3072, nullptr, 2, nullptr) != pdPASS) return;
     cameraReady = initCamera();
-    if (WiFi.mode(WIFI_STA)) apChannel = chooseChannel();
+    apChannel = 6; // Fixed channel used in the stable diagnostic.
     WiFi.mode(WIFI_AP);
     char password[64]{};
     if (!getWifiPassword(password)) {
