@@ -41,7 +41,7 @@ export function Dashboard() {
       keys.has('w') || keys.has('s') ? 60 * (Number(keys.has('w')) - Number(keys.has('s'))) : throttle,
       keys.has('a') || keys.has('d') ? 40 * (Number(keys.has('d')) - Number(keys.has('a'))) : steering,
     ]
-    setAxes([...input.current])
+    setAxes(previous => previous[0] === input.current[0] && previous[1] === input.current[1] ? previous : [...input.current])
   }, [])
 
   function axis(index: number, value: number) {
@@ -53,10 +53,13 @@ export function Dashboard() {
   useEffect(() => {
     const leave = () => setForeground(false)
     const enter = () => setForeground(!document.hidden)
+    const rotate = () => setPaused(true)
+    window.addEventListener('orientationchange', rotate)
     window.addEventListener('blur', leave)
     window.addEventListener('focus', enter)
     document.addEventListener('visibilitychange', enter)
     return () => {
+      window.removeEventListener('orientationchange', rotate)
       window.removeEventListener('blur', leave)
       window.removeEventListener('focus', enter)
       document.removeEventListener('visibilitychange', enter)
@@ -101,7 +104,7 @@ export function Dashboard() {
       pending = request
       const timer = window.setTimeout(() => request.abort(), live && acknowledged ? 1000 : 4000)
       try {
-        const r = await fetch(`/drive?throttle=${throttle}&steering=${steering}`, {
+        const r = await fetch(`/drive?throttle=${throttle}&steering=${-steering}`, {
           method: 'POST', body: '', credentials: 'omit', referrerPolicy: 'no-referrer', signal: request.signal,
         })
         if (!r.ok) {
@@ -191,7 +194,7 @@ export function Dashboard() {
               </button>
             </div>
           </div>
-          {showVideo && <img alt="Câmera frontal do Balloone" src={`${streamPath}?v=${videoAttempt}`}
+          {showVideo && <img className="fpv-video-feed" draggable={false} alt="Câmera frontal do Balloone" src={`${streamPath}?v=${videoAttempt}`}
             style={{ width: '100%', flex: '1 1 0', minHeight: 0, objectFit: 'contain' }}
             onLoad={() => setCameraError(false)} onError={reconnectVideo} />}
           {(!live || (!cameraPaused && cameraError)) && <div className="fpv-camera-empty">
@@ -204,16 +207,17 @@ export function Dashboard() {
           </div>}
           <div className="fpv-camera-caption">{live ? 'CÂMERA FRONTAL' : 'BANCADA LOCAL'}</div>
         </section>
-        <section className="fpv-controls" aria-label="Controles de movimento e direção">
-          <JoystickPreview key={String(ready) + "mov"} label="Movimento" vertical value={axes[0]} change={v => axis(0, v)} />
+        <section className="fpv-controls" aria-label="Controles de movimento e direção"
+          onContextMenu={e => e.preventDefault()} onDragStart={e => e.preventDefault()}>
+          <JoystickPreview key={String(enabled && ready) + "mov"} label="Movimento" enabled={enabled && ready} vertical value={axes[0]} change={v => axis(0, v)} />
           <div className="fpv-center">
             <button type="button" className="fpv-debug-button" onClick={() => setPaused(value => !value)}>
               {paused ? 'Retomar' : 'Parar'}</button>
             <small role="status">{paused || !foreground ? 'Parado' : status}</small>
-            <small className="touch-hint">Arraste os dois controles. Solte para parar.</small>
+            <small className="touch-hint">Toque e arraste. Solte para centralizar.</small>
             <small className="keyboard-hint">W/S · frente e ré<br />A/D · esquerda e direita<br />Esc · parar</small>
           </div>
-          <JoystickPreview key={String(ready) + "dir"} label="Direção" value={axes[1]} change={v => axis(1, v)} />
+          <JoystickPreview key={String(enabled && ready) + "dir"} label="Direção" enabled={enabled && ready} value={axes[1]} change={v => axis(1, v)} />
         </section>
         <section id="fpv-diagnostics" className="fpv-diagnostics" hidden={!showDiagnostics} aria-label="Diagnóstico demonstrativo">
           <div className="fpv-overlay-heading">
