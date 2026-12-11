@@ -1,31 +1,63 @@
 import { useRef } from 'react'
 import type { PointerEvent } from 'react'
 
-type Props = { label: string; vertical?: boolean; value: number; change: (value: number) => void }
+type Props = {
+  label: string
+  vertical?: boolean
+  value: number
+  enabled: boolean
+  change: (value: number) => void
+}
 
-export function JoystickPreview({ label, vertical = false, value, change }: Props) {
-  const active = useRef<number | null>(null)
+type Gesture = {
+  id: number
+  origin: number
+  range: number
+  last: number
+}
+
+export function JoystickPreview({ label, vertical = false, value, enabled, change }: Props) {
+  const active = useRef<Gesture | null>(null)
+  const coordinate = (e: PointerEvent<SVGSVGElement>) => vertical ? -e.clientY : e.clientX
+
   function move(e: PointerEvent<SVGSVGElement>) {
-    if (active.current !== e.pointerId) return
-    const box = e.currentTarget.getBoundingClientRect()
-    const distance = vertical ? box.top + box.height / 2 - e.clientY : e.clientX - box.left - box.width / 2
-    change(Math.round(Math.max(-1, Math.min(1, distance / (Math.min(box.width, box.height) * 0.28))) * 100))
+    const gesture = active.current
+    if (!enabled || !gesture || gesture.id !== e.pointerId) return
+    if (e.cancelable) e.preventDefault()
+    const next = Math.round(Math.max(-1, Math.min(1, (coordinate(e) - gesture.origin) / gesture.range)) * 100)
+    if (next === gesture.last) return
+    gesture.last = next
+    change(next)
   }
+
   function release(e: PointerEvent<SVGSVGElement>) {
-    if (active.current !== e.pointerId) return
+    if (active.current?.id !== e.pointerId) return
     active.current = null
     change(0)
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
   }
+
   return (
     <figure className="stick-preview">
-      <svg viewBox="0 0 160 160" aria-label={label} role="img" style={{ touchAction: 'none', cursor: 'grab' }}
+      <svg viewBox="0 0 160 160" aria-label={label} role="img" aria-disabled={!enabled}
+        className="stick-input"
+        onContextMenu={e => e.preventDefault()}
         onPointerDown={e => {
-          if (active.current !== null || e.button !== 0) return
-          active.current = e.pointerId
+          if (!enabled || active.current !== null || e.button !== 0) return
+          const box = e.currentTarget.getBoundingClientRect()
+          const range = Math.min(box.width, box.height) * 0.28
+          if (range <= 0) return
+          if (e.cancelable) e.preventDefault()
+          // Touch starts at neutral, regardless of where the finger lands.
+          const origin = e.pointerType === 'mouse'
+            ? (vertical ? -box.top - box.height / 2 : box.left + box.width / 2)
+            : coordinate(e)
           e.currentTarget.setPointerCapture(e.pointerId)
+          active.current = { id: e.pointerId, origin, range, last: 0 }
           move(e)
         }}
         onPointerMove={move} onPointerUp={release} onLostPointerCapture={release} onPointerCancel={release}>
+        <rect width="160" height="160" fill="transparent" />
         <g className="stick-touch">
           <circle cx="80" cy="80" r="73" className="stick-base" />
           <path d={vertical ? 'M80 12V148' : 'M12 80H148'} className="stick-axis" />
