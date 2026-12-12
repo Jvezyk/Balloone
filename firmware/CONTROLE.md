@@ -45,3 +45,10 @@ Use referência GND comum entre controlador e ponte. O PWM atua nas entradas IN1
 5. Para voltar à bancada, encerre o Vite, execute `Remove-Item Env:BALLOONE_HARDWARE` e inicie `npm run dev` novamente.
 
 No celular conectado ao Wi-Fi Balloone, abra `http://192.168.4.1/`. O painel recebe vídeo MJPEG contínuo de `http://192.168.4.1:82/stream`. No computador, o Vite encaminha `/stream` ao mesmo serviço. A foto individual continua em `http://192.168.4.1:81/frame`. Os comandos seguem pela porta 80.
+
+### LEDs da placa perfurada
+
+- D1 vermelho (GPIO15) permanece aceso desde o início do firmware.
+- D2 verde (GPIO2) acende quando um dispositivo entra na rede Balloone e apaga quando ele sai ou o ponto de acesso para. Fechar o navegador pode manter o dispositivo na rede e o LED aceso.
+
+A configuração admite um dispositivo por vez. Cada saída é ativa em nível alto. Os eventos de Wi-Fi atualizam o indicador mesmo durante o streaming. O LED vermelho depende da execução do programa e não mede a tensão da bateria.

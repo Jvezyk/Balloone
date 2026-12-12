@@ -14,6 +14,24 @@ drive::Controller car;
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 constexpr int pins[] = {13, 14, 32, 33};
 constexpr int channels[] = {4, 5, 6, 7}; // Separate timers from camera XCLK.
+constexpr int powerLed = 15;  // Red, active high
+constexpr int wifiLed = 2;    // Green, active high
+
+// One station at most (softAP max_connection = 1). Video can block loop().
+void indicateWifi(WiFiEvent_t event) {
+    switch (event) {
+        case ARDUINO_EVENT_WIFI_AP_STACONNECTED:
+            digitalWrite(wifiLed, HIGH);
+            break;
+        case ARDUINO_EVENT_WIFI_AP_STADISCONNECTED:
+        case ARDUINO_EVENT_WIFI_AP_STOP:
+            digitalWrite(wifiLed, LOW);
+            break;
+        default:
+            break;
+    }
+}
+
 bool cameraReady;
 WebServer video(82);
 struct VideoStats {
@@ -308,9 +326,14 @@ void setup() {
         ledcWrite(channels[i], 0);
         ledcAttachPin(pins[i], channels[i]);
     }
+    pinMode(powerLed, OUTPUT);
+    pinMode(wifiLed, OUTPUT);
+    digitalWrite(wifiLed, LOW);
+    digitalWrite(powerLed, HIGH);
     if (xTaskCreate(motorTask, "motor", 3072, nullptr, 2, nullptr) != pdPASS) return;
     cameraReady = initCamera();
     apChannel = 6; // Fixed channel used in the stable diagnostic.
+    WiFi.onEvent(indicateWifi);
     WiFi.mode(WIFI_AP);
     char password[64]{};
     if (!getWifiPassword(password)) {
